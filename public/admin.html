@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Lucky Bingo</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #fff; display: flex; min-height: 100vh; overflow-x: hidden; }
+
+    .top-nav { position: fixed; top: 0; left: 200px; right: 0; height: 50px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 999; }
+    .nav-players { font-size: 13px; font-weight: bold; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 6px 14px; border-radius: 8px; border: 1px solid #10b981; }
+    .bell-container { position: relative; cursor: pointer; font-size: 22px; }
+    .bell-badge { position: absolute; top: -5px; right: -8px; background: #ef4444; color: #fff; font-size: 10px; font-weight: bold; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; display: none; }
+    .bell-badge.active { display: flex; }
+    
+    .toast-notification { position: fixed; top: 60px; right: 20px; background: #1e293b; color: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 1000; display: none; border: 1px solid #10b981; animation: slideDown 0.3s ease; min-width: 250px; }
+    .toast-notification .title { font-weight: bold; color: #10b981; font-size: 14px; margin-bottom: 5px; }
+    .toast-notification .desc { font-size: 13px; color: #cbd5e1; }
+    .toast-notification .badge { background: #ef4444; color: #fff; font-size: 9px; font-weight: bold; padding: 2px 6px; border-radius: 10px; margin-left: 5px; }
+    @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .sidebar { width: 200px; background: #1e293b; border-right: 1px solid #334155; display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto; z-index: 1000; }
+    .sidebar-header { padding: 15px; text-align: center; border-bottom: 1px solid #334155; }
+    .sidebar-header h1 { color: #fbbf24; font-size: 15px; }
+    .sidebar-menu { display: flex; flex-direction: column; padding: 10px; gap: 4px; margin-top: 50px; }
+    .tab-btn { position: relative; width: 100%; padding: 8px 10px; background: transparent; color: #94a3b8; border: none; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; text-align: left; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+    .tab-btn:hover { background: #334155; color: #fff; }
+    .tab-btn.active { background: #10b981; color: #fff; }
+    
+    .notif-badge { background: #ef4444; color: #fff; font-size: 9px; font-weight: bold; padding: 1px 6px; border-radius: 10px; margin-left: auto; display: none; }
+    .notif-badge.show { display: inline-block; }
+
+    .sidebar-footer { margin-top: auto; padding: 10px; border-top: 1px solid #334155; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-btn { width: 100%; padding: 6px 8px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 11px; color: #fff; text-align: left; display: flex; align-items: center; gap: 6px; }
+    .btn-refresh { background: #3b82f6; }
+    .btn-password { background: #8b5cf6; }
+    .btn-logout { background: #ef4444; }
+
+    .main-content { margin-left: 200px; flex: 1; padding: 65px 15px 15px 15px; overflow-y: auto; height: 100vh; }
+    
+    #loginScreen { max-width: 320px; margin: 60px auto; background: #1e293b; padding: 20px; border-radius: 12px; text-align: center; border: 1px solid #334155; }
+    #loginScreen h2 { margin-bottom: 15px; font-size: 18px; }
+    #loginScreen input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; margin-bottom: 12px; text-align: center; }
+    #loginScreen button { width: 100%; padding: 10px; border-radius: 6px; border: none; background: #10b981; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+    .stat-card { background: #1e293b; padding: 15px; border-radius: 12px; border: 1px solid #334155; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+    .stat-card h3 { color: #94a3b8; font-size: 11px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card p { font-size: 20px; font-weight: 900; color: #10b981; }
+    .stat-card p.yellow { color: #fbbf24; }
+    .stat-card p.white { color: #ffffff; }
+    .stat-card p.blue { color: #3b82f6; }
+    .stat-card p.red { color: #ef4444; }
+    .stat-card p.green { color: #10b981; }
+
+    .section-title { margin: 20px 0 10px; color: #10b981; font-size: 16px; font-weight: bold; }
+    
+    .table-container { background: #1e293b; border-radius: 12px; overflow-x: auto; border: 1px solid #334155; margin-bottom: 15px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #334155; font-size: 12px; }
+    th { background: #0f172a; color: #94a3b8; text-transform: uppercase; }
+    tr:hover { background: #334155; }
+    
+    .btn { padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 10px; margin-right: 4px; }
+    .btn-approve { background: #10b981; color: #fff; }
+    .btn-reject { background: #ef4444; color: #fff; }
+    .copy-btn { background: #3b82f6; color: #fff; border: none; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: 9px; margin-left: 4px; }
+    
+    .section-card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 15px; border: 1px solid #334155; }
+    .section-card-title { font-size: 16px; font-weight: bold; color: #fff; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+    
+    .control-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .control-btn { padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-start { background: #10b981; }
+    .btn-stop { background: #ef4444; }
+    
+    .speed-control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .setting-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; font-weight: bold; }
+    .setting-btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    
+    .setting-row { display: flex; justify-content: space-between; align-items: center; background: #0f172a; border-radius: 8px; padding: 12px 15px; margin-bottom: 10px; border: 1px solid #334155; }
+    .setting-row span { font-size: 14px; font-weight: bold; }
+    
+    .toggle-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #4b5563; transition: .4s; border-radius: 24px; }
+    .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+    .toggle-switch input:checked + .toggle-slider { background-color: #10b981; }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+    .permit-box { display: flex; flex-direction: column; gap: 10px; }
+    .permit-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    
+    .broadcast-box textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; min-height: 80px; margin-bottom: 10px; resize: vertical; }
+    .btn-send { background: #10b981; color: #fff; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 14px; }
+
+    .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; transform: translateY(10px); }
+    .tab-content.active { display: block; opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+    
+    /* 🆕 GRID PLAYER CARDS (like image) */
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+    .player-card-grid { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; position: relative; transition: 0.2s; }
+    .player-card-grid:hover { border-color: #3b82f6; transform: translateY(-2px); }
+    .player-card-grid.bot { border-color: #6d28d9; }
+    .player-card-grid.bot:hover { border-color: #8b5cf6; }
+    .player-card-grid .p-name { font-size: 12px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 4px; }
+    .player-card-grid .p-name .badge { font-size: 8px; padding: 1px 4px; border-radius: 4px; margin-left: auto; }
+    .player-card-grid .p-name .badge.bot { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; border: 1px solid #8b5cf6; }
+    .player-card-grid .p-name .badge.real { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+    .player-card-grid .p-cartelas { font-size: 10px; color: #9ca3af; }
+    .player-card-grid .p-cartelas b { color: #fbbf24; }
+    .player-card-grid .p-actions { display: flex; gap: 4px; margin-top: 4px; }
+    .player-card-grid .p-action { flex: 1; background: #334155; color: #fff; border: none; padding: 3px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; cursor: pointer; }
+    .player-card-grid .p-action:hover { background: #475569; }
+    .player-card-grid .p-action.green { background: #10b981; }
+    .player-card-grid .p-action.purple { background: #8b5cf6; }
+    .player-card-grid .p-action.blue { background: #3b82f6; }
+    .player-card-grid .p-avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; flex-shrink: 0; }
+    .player-card-grid .p-avatar.real { background: #3b82f6; }
+    .player-card-grid .p-avatar.bot { background: #8b5cf6; }
+    .player-card-grid .p-username-link { color: #8b5cf6; cursor: pointer; text-decoration: underline; font-weight: bold; }
+    .player-card-grid .p-username-link:hover { color: #a78bfa; }
+
+    /* 🆕 COMPACT LIVE PLAYER CARDS */
+    .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+    .live-card { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; position: relative; }
+    .live-card.real { border-color: #059669; }
+    .live-card.bot { border-color: #6d28d9; }
+    .live-card .l-name { font-size: 12px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 4px; }
+    .live-card .l-name .badge { font-size: 8px; padding: 1px 4px; border-radius: 4px; margin-left: auto; }
+    .live-card .l-name .badge.bot { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; border: 1px solid #8b5cf6; }
+    .live-card .l-name .badge.real { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+    .live-card .l-cartelas { font-size: 10px; color: #fbbf24; font-weight: bold; }
+    .live-card .l-actions { display: flex; gap: 4px; margin-top: 4px; }
+    .live-card .l-action { flex: 1; background: #334155; color: #fff; border: none; padding: 3px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; cursor: pointer; }
+    .live-card .l-action:hover { background: #475569; }
+    .live-card .l-action.green { background: #10b981; }
+    .live-card .l-action.purple { background: #8b5cf6; }
+    .live-card .l-avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; flex-shrink: 0; }
+    .live-card .l-avatar.real { background: #10b981; }
+    .live-card .l-avatar.bot { background: #8b5cf6; }
+    .live-card .l-username-link { color: #8b5cf6; cursor: pointer; text-decoration: underline; font-weight: bold; }
+
+    .search-container { margin-bottom: 15px; }
+    .search-input { width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; outline: none; transition: 0.2s; }
+    .search-input:focus { border-color: #10b981; }
+
+    .feed-card { background: #1e293b; border-radius: 12px; padding: 15px; margin-bottom: 10px; border: 1px solid #334155; display: flex; align-items: center; gap: 10px; }
+    .feed-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .feed-icon.user { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .feed-icon.tx { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+
+    .leaderboard-row { background: #1e293b; border-radius: 12px; padding: 15px; margin-bottom: 10px; border: 1px solid #334155; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s; }
+    .leaderboard-row:hover { background: #334155; border-color: #10b981; }
+
+    .live-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+    .live-counts { display: flex; gap: 10px; font-size: 14px; font-weight: bold; }
+    .live-count-real { background: rgba(16, 185, 129, 0.2); color: #10b981; padding: 6px 12px; border-radius: 8px; border: 1px solid #10b981; }
+    .live-count-bot { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; padding: 6px 12px; border-radius: 8px; border: 1px solid #8b5cf6; }
+
+    .bot-count-controls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .bot-count-btn { border: none; padding: 2px 6px; border-radius: 4px; font-size: 9px; cursor: pointer; color: #fff; font-weight: bold; }
+    .bot-count-btn.minus { background: #ef4444; }
+    .bot-count-btn.plus { background: #10b981; }
+
+    @media (max-width: 768px) {
+      .top-nav { left: 0; }
+      .nav-players { font-size: 11px; padding: 4px 8px; }
+      .sidebar { width: 100%; height: auto; position: relative; flex-direction: row; flex-wrap: wrap; padding: 8px; border-right: none; border-bottom: 1px solid #334155; }
+      .sidebar-header { width: 100%; padding: 8px; border-bottom: 1px solid #334155; margin-bottom: 8px; }
+      .sidebar-header h1 { font-size: 14px; }
+      .sidebar-menu { flex-direction: row; flex-wrap: wrap; width: 100%; padding: 0; gap: 4px; justify-content: center; margin-top: 0; }
+      .tab-btn { width: auto; padding: 6px 10px; font-size: 10px; }
+      .notif-badge { font-size: 8px; padding: 1px 4px; }
+      .sidebar-footer { width: 100%; flex-direction: row; margin-top: 8px; padding: 8px 0 0 0; border-top: 1px solid #334155; justify-content: center; gap: 8px; }
+      .sidebar-btn { width: auto; padding: 6px 10px; font-size: 10px; }
+      .main-content { margin-left: 0; height: auto; padding: 60px 12px 12px 12px; }
+      .stats-grid { grid-template-columns: 1fr; gap: 8px; }
+      .stat-card { padding: 12px; }
+      .player-grid, .live-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-nav" id="topNav" style="display:none;">
+    <div style="display:flex; align-items:center; gap:15px;">
+      <div style="font-size:14px; font-weight:bold; color:#10b981;">🛡️ Admin Panel</div>
+      <div class="nav-players">👥 Players: <span id="navPlayerCount">0</span></div>
+    </div>
+    <div class="bell-container" onclick="clearNotifications()">
+      🔔
+      <div class="bell-badge" id="bellBadge">0</div>
+    </div>
+  </div>
+
+  <div id="toastNotif" class="toast-notification">
+    <div class="title" id="notifTitle">New Notifications</div>
+    <div class="desc" id="notifDesc">New transaction received!</div>
+  </div>
+
+  <div id="loginScreen">
+    <h2>🛡️ Admin Login</h2>
+    <input type="password" id="adminCode" placeholder="Enter Secret Code">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="dashboard" class="hidden" style="display: flex; width: 100%;">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h1>🛡️ Lucky Bingo Admin</h1>
+      </div>
+      <div class="sidebar-menu">
+        <div style="color:#64748b; font-size:10px; font-weight:bold; padding:5px 10px; margin-top:10px; letter-spacing:1px;">MAIN FUNCTION</div>
+        <button class="tab-btn active" onclick="showTab('dashboardTab', event)">📊 Dashboard</button>
+        <button class="tab-btn" onclick="showTab('controlTab', event)">📡 Live Command</button>
+        <button class="tab-btn" onclick="showTab('playersTab', event)">👥 Members/Player</button>
+        <button class="tab-btn" onclick="showTab('activePlayersTab', event)">🟢 Live/Active Player</button>
+        <button class="tab-btn" onclick="showTab('liveCartelasTab', event)">🎴 Live Cartelas</button>
+        <button class="tab-btn" onclick="showTab('pendingTab', event)">
+          ⏳ Transaction
+          <span id="transactionsBadge" class="notif-badge">0</span>
+        </button>
+
+        <div style="color:#64748b; font-size:10px; font-weight:bold; padding:5px 10px; margin-top:15px; letter-spacing:1px;">SUB FUNCTIONS</div>
+        <button class="tab-btn" onclick="showTab('leaderboardTab', event)">🏆 Leaderboard</button>
+        <button class="tab-btn" onclick="showTab('bonusTab', event)">🎁 Bonus</button>
+        <button class="tab-btn" onclick="showTab('depositBonusTab', event)">💰 Deposit Bonus %</button>
+        <button class="tab-btn" onclick="showTab('inviteTab', event)">👥 Invitation Bonus</button>
+        <button class="tab-btn" onclick="showTab('promoTab', event)">🏷️ Promo Code</button>
+        <button class="tab-btn" onclick="showTab('historyTab', event)">📜 History/Transaction</button>
+        <button class="tab-btn" onclick="showTab('gameTab', event)">🎮 Game History</button>
+        <button class="tab-btn" onclick="showTab('broadcastTab', event)">📢 Broadcast Message</button>
+        <button class="tab-btn" onclick="showTab('settingsTab', event)">⚙️ Settings</button>
+        <button class="tab-btn" onclick="showTab('roboticTab', event)">🤖 Robotic Bot</button>
+      </div>
+      <div class="sidebar-footer">
+        <button class="sidebar-btn btn-refresh" onclick="loadData()">🔄 Refresh</button>
+        <button class="sidebar-btn btn-password" onclick="changePassword()">🔐 Pass</button>
+        <button class="sidebar-btn btn-logout" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      
+      <div id="dashboardTab" class="tab-content active">
+        <div class="section-title">📊 Dashboard Statistics</div>
+        
+        <div class="stats-grid">
+          <div class="stat-card" style="border-color: #3b82f6;">
+            <h3>Daily Deposit</h3>
+            <p id="dailyDeposit" class="blue">0 Birr</p>
+          </div>
+          <div class="stat-card" style="border-color: #ef4444;">
+            <h3>Daily Withdraw</h3>
+            <p id="dailyWithdraw" class="red">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" style="border-color: #3b82f6;">
+            <h3>Weekly Deposit</h3>
+            <p id="weeklyDeposit" class="blue">0 Birr</p>
+          </div>
+          <div class="stat-card" style="border-color: #ef4444;">
+            <h3>Weekly Withdraw</h3>
+            <p id="weeklyWithdraw" class="red">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" style="border-color: #3b82f6;">
+            <h3>Monthly Deposit</h3>
+            <p id="monthlyDeposit" class="blue">0 Birr</p>
+          </div>
+          <div class="stat-card" style="border-color: #ef4444;">
+            <h3>Monthly Withdraw</h3>
+            <p id="monthlyWithdraw" class="red">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Bot Users</h3>
+            <p id="totalBotUsers">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Active Players</h3>
+            <p id="activePlayers">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Play Wallet</h3>
+            <p id="totalPlayWallet">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Deposit</h3>
+            <p id="totalDeposit">0 Birr</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Withdrawals</h3>
+            <p id="totalWithdraw">0 Birr</p>
+          </div>
+          <div class="stat-card">
+            <h3>Net Total</h3>
+            <p id="netTotal">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="section-title">📡 Live Activity Feed</div>
+        <div id="activityFeed"></div>
+      </div>
+
+      <div id="playersTab" class="tab-content hidden">
+        <div class="section-title">👥 Players List</div>
+        
+        <div class="search-container">
+          <input type="text" id="searchPlayerInput" class="search-input" placeholder="🔍 Search by Name, ID, Phone, or Referrer..." onkeyup="filterPlayers()">
+        </div>
+
+        <div id="usersListContainer" class="player-grid"></div>
+      </div>
+
+      <div id="pendingTab" class="tab-content hidden">
+        <div class="section-title">⏳ Pending Deposits</div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Transaction ID or SMS</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="pendingDeposits"></tbody>
+          </table>
+        </div>
+
+        <div class="section-title">⏳ Pending Withdrawals</div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="pendingWithdraws"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="historyTab" class="tab-content hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">✅ Deposits History</div>
+          <button onclick="clearTransactions()" style="background:#ef4444; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:10px;">🗑️ Delete All</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Transaction ID or SMS</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody id="depositHistory"></tbody>
+          </table>
+        </div>
+
+        <div class="section-title">✅ Withdrawal History</div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody id="withdrawHistory"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="gameTab" class="tab-content hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">🎮 Game History</div>
+          <button onclick="clearGameHistory()" style="background:#ef4444; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:10px;">🗑️ Delete All</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date</th><th>Game ID</th><th>Bet</th><th>Derash</th><th>Selected</th><th>Winner Cartela</th><th>Winner Name</th></tr></thead>
+            <tbody id="gamesTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="controlTab" class="tab-content hidden">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>GAME PHASE</h3>
+            <p id="gamePhaseDisplay2" class="green">WAITING</p>
+          </div>
+          <div class="stat-card">
+            <h3>LAST CALL</h3>
+            <p id="lastCallDisplay2" class="yellow">-</p>
+          </div>
+          <div class="stat-card">
+            <h3>CARDS TAKEN</h3>
+            <p id="cardsTakenDisplay2" class="white">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>DERASH</h3>
+            <p id="derashDisplay2" class="yellow">0 Birr</p>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">🎮 Game Controls</div>
+          <div class="control-buttons">
+            <button class="control-btn btn-start" onclick="gameControl('start')">▶️ Start (New Game)</button>
+            <button class="control-btn btn-stop" onclick="gameControl('stop')">⏸️ Stop (Pause All)</button>
+          </div>
+          
+          <div class="speed-control-row" style="margin-top:10px;">
+            <select id="speedSelect" class="setting-input" onchange="changeSpeedManual(this.value)">
+              <option value="5000">Speed 5s</option>
+              <option value="4000">Speed 4s</option>
+              <option value="3000">Speed 3s</option>
+              <option value="2000">Speed 2s</option>
+              <option value="1000">Speed 1s</option>
+            </select>
+            <button class="control-btn btn-auto active" id="autoBtn" onclick="toggleAuto()" style="background:#10b981; margin-bottom:0;">
+              🤖 Auto: ON
+            </button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">📢 Manual Ball Call</div>
+          <div class="permit-box">
+            <input type="text" id="manualBallInput" class="setting-input" placeholder="Format: B - 10">
+            <button class="btn-send" style="margin-top:10px; background:#fbbf24; color:#000;" onclick="manualCall()">📢 CALL</button>
+            <div id="manualCallStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">💀 Force Win Control</div>
+          <div class="setting-row">
+            <span>Force Win (Robotic Bots Only)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="forceWinToggle" onclick="toggleForceWin()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div id="forceWinStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">🤖 Robotic/Ghost Bot Count</div>
+          <div class="setting-row">
+            <span>Number of Bots</span>
+            <div class="bot-count-controls">
+              <button class="bot-count-btn minus" onclick="adjustBotCountLive(-15)">-15</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCountLive(-10)">-10</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCountLive(-5)">-5</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCountLive(-1)">-1</button>
+              <input type="number" id="liveBotCountInput" class="setting-input" style="width:70px; padding:6px; text-align:center;" value="10" min="1" max="1000" onchange="saveLiveBotCount()">
+              <button class="bot-count-btn plus" onclick="adjustBotCountLive(1)">+1</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCountLive(5)">+5</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCountLive(10)">+10</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCountLive(15)">+15</button>
+            </div>
+          </div>
+          <div id="liveBotCountStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="activePlayersTab" class="tab-content hidden">
+        <div class="section-title">🟢 Live/Active Players</div>
+        <div class="live-header">
+          <div class="live-counts">
+            <div class="live-count-real">Real: <span id="liveRealCount">0</span></div>
+            <div class="live-count-bot">Bots: <span id="liveBotCountDisplay">0</span></div>
+          </div>
+          <button class="btn-send" style="width:auto; padding:8px 15px; background:#3b82f6; font-size:12px;" onclick="loadActivePlayersTab()">🔄 Refresh</button>
+        </div>
+        <div id="activePlayersListTab" class="live-grid"></div>
+      </div>
+
+      <div id="liveCartelasTab" class="tab-content hidden">
+        <div class="section-title">🎴 Live Cartelas</div>
+        <button class="btn-send" style="margin-bottom:15px; background:#3b82f6;" onclick="loadLiveCartelas()">🔄 Refresh</button>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Rank</th><th>Cartelas (Selected)</th><th>Players</th><th>Action</th></tr></thead>
+            <tbody id="liveCartelasTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="bonusTab" class="tab-content hidden">
+        <div class="section-title">🎁 Give Bonus (Broadcast + Claim)</div>
+        
+        <div class="section-card">
+          <div class="section-card-title">Send Bonus to All Players</div>
+          <div class="permit-box">
+            <input type="number" id="bonusAmountBroadcast" class="setting-input" placeholder="Bonus Amount (Birr)">
+            <textarea id="bonusMessageBroadcast" class="setting-input" style="min-height:80px; resize:vertical;" placeholder="መልእክት (ለምሳሌ፦ እንኳን ደስ አለዎት! 🎉)"></textarea>
+            <select id="bonusDuration" class="setting-input">
+              <option value="40">Duration: 40 Seconds</option>
+              <option value="3600">Duration: 1 Hour</option>
+            </select>
+            <button class="btn-send" style="margin-top:10px;" onclick="sendBonusBroadcast()">📤 Send Bonus to All</button>
+          </div>
+          <div id="bonusBroadcastStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Send Bonus to Single Player</div>
+          <div class="permit-box">
+            <input type="text" id="bonusTelegramId" class="setting-input" placeholder="Enter Telegram ID">
+            <input type="number" id="bonusAmount" class="setting-input" placeholder="Bonus Amount (Birr)">
+            <button class="btn-send" style="margin-top:10px;" onclick="giveBonus()">🎁 Give Bonus</button>
+          </div>
+          <div id="bonusStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="depositBonusTab" class="tab-content hidden">
+        <div class="section-title">💰 Deposit Bonus %</div>
+        
+        <div class="section-card">
+          <div class="section-card-title">Enable/Disable</div>
+          <div class="setting-row">
+            <span>Deposit Bonus System</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="depositBonusEnabled" onclick="toggleDepositBonus()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Deposit Bonus Percentage</div>
+          <div class="permit-box">
+            <select id="depositBonusPercent" class="setting-input">
+              <option value="10">10%</option>
+              <option value="30">30%</option>
+              <option value="50">50%</option>
+              <option value="100">100%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Bonus Duration</div>
+          <div class="permit-box">
+            <select id="depositBonusDuration" class="setting-input">
+              <option value="20">20 Seconds</option>
+              <option value="30">30 Seconds</option>
+              <option value="3600">1 Hour</option>
+              <option value="7200">2 Hours</option>
+              <option value="10800">3 Hours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <button class="btn-send" onclick="saveDepositBonus()">💾 Save & Activate Bonus</button>
+          <button class="btn-send" style="background: #ef4444; margin-top: 10px;" onclick="deactivateDepositBonus()">❌ Deactivate Bonus System</button>
+          <div id="depositBonusStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="promoTab" class="tab-content hidden">
+        <div class="section-title">🏷️ Create Promo Code</div>
+        <div class="section-card">
+          <div class="section-card-title">New Promo Code</div>
+          <div class="permit-box">
+            <input type="text" id="promoCodeInput" class="setting-input" placeholder="Promo Code (e.g. WIN50)">
+            <input type="number" id="promoAmountInput" class="setting-input" placeholder="Amount (Birr)">
+            <input type="number" id="promoMaxUsesInput" class="setting-input" placeholder="Max Uses (e.g. 100)">
+            <button class="btn-send" style="margin-top:10px;" onclick="createPromo()">💾 Save & Broadcast to All Users</button>
+          </div>
+          <div id="promoStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="inviteTab" class="tab-content hidden">
+        <div class="section-title">👥 Invitation Bonus Settings</div>
+        
+        <div class="section-card">
+          <div class="section-card-title">Enable/Disable</div>
+          <div class="setting-row">
+            <span>Invitation Bonus System</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="inviteEnabled" onclick="toggleInvite()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Referrer Bonus (ለጋባዥ)</div>
+          <div class="permit-box">
+            <select id="referrerBonusSelect" class="setting-input">
+              <option value="10">10 Birr</option>
+              <option value="20">20 Birr</option>
+              <option value="30">30 Birr</option>
+              <option value="50">50 Birr</option>
+              <option value="100">100 Birr</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">New User Bonus (ለተጋባዥ)</div>
+          <div class="permit-box">
+            <select id="newUserBonusSelect" class="setting-input">
+              <option value="5">5 Birr</option>
+              <option value="10">10 Birr</option>
+              <option value="20">20 Birr</option>
+              <option value="30">30 Birr</option>
+              <option value="50">50 Birr</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <button class="btn-send" onclick="saveInviteSettings()">💾 Save & Broadcast to All</button>
+          <div id="inviteStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="leaderboardTab" class="tab-content hidden">
+        <div class="section-title">🏆 Referral Leaderboard</div>
+        <button class="btn-send" style="margin-bottom:15px; background:#3b82f6;" onclick="loadLeaderboard()">🔄 Refresh</button>
+        <div id="leaderboardList"></div>
+      </div>
+
+      <div id="broadcastTab" class="tab-content hidden">
+        <div class="section-title">📢 Broadcast Message</div>
+        <div class="section-card">
+          <div class="section-card-title">Send Message to All Players</div>
+          <div class="broadcast-box">
+            <textarea id="broadcastMessageMain" placeholder="መልእክትዎን እዚህ ይጻፉ..."></textarea>
+            <button class="btn-send" onclick="sendBroadcastMain()">📤 Send to All Players</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="roboticTab" class="tab-content hidden">
+        <div class="section-title">🤖 Robotic/Ghost Bot Control</div>
+
+        <div class="section-card">
+          <div class="section-card-title">Enable/Disable</div>
+          <div class="setting-row">
+            <span>Robotic Bots System</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="roboticEnabled" onclick="toggleRobotic()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Bot Count</div>
+          <div class="setting-row">
+            <span>Number of Bots</span>
+            <div class="bot-count-controls">
+              <button class="bot-count-btn minus" onclick="adjustBotCount(-15)">-15</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCount(-10)">-10</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCount(-5)">-5</button>
+              <button class="bot-count-btn minus" onclick="adjustBotCount(-1)">-1</button>
+              <input type="number" id="roboticCountInput" class="setting-input" style="width:70px; padding:6px; text-align:center;" value="10" min="1" max="1000" onchange="saveRoboticSettings()">
+              <button class="bot-count-btn plus" onclick="adjustBotCount(1)">+1</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCount(5)">+5</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCount(10)">+10</button>
+              <button class="bot-count-btn plus" onclick="adjustBotCount(15)">+15</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Robotic Win Rate %</div>
+          <div class="permit-box">
+            <input type="range" id="roboticWinRateSlider" min="0" max="100" value="100" style="width:100%; accent-color:#10b981;" oninput="document.getElementById('roboticWinRateValue').innerText = this.value + '%'" onchange="saveRoboticSettings()">
+            <div style="text-align:center; font-weight:bold; color:#10b981; font-size:16px;" id="roboticWinRateValue">100%</div>
+            <div style="font-size:10px; color:#9ca3af; text-align:center;">90-100% = Bots win almost always</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">Bot Names (comma separated)</div>
+          <div class="permit-box">
+            <textarea id="roboticNamesInput" class="setting-input" style="min-height:80px; resize:vertical;" placeholder="Ghost1,Ghost2,Ghost3"></textarea>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <button class="btn-send" onclick="saveRoboticSettings()">💾 Save Bots Setting</button>
+          <div id="roboticStatus" style="margin-top: 10px; font-size: 12px; color: #9ca3af; text-align: center;"></div>
+        </div>
+      </div>
+
+      <div id="settingsTab" class="tab-content hidden">
+        <div class="section-title">⚙️ Settings</div>
+        
+        <div class="section-card">
+          <div class="section-card-title">⏱️ Countdown Timer</div>
+          <div class="setting-row">
+            <span>Lobby Countdown</span>
+            <select id="countdownSelect" class="setting-input" style="width: 120px;" onchange="changeCountdown(this.value)">
+              <option value="50">50 Seconds</option>
+              <option value="40">40 Seconds</option>
+              <option value="25">25 Seconds</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">🎯 Max Cartela Settings</div>
+          <div class="setting-row">
+            <span>800 Cartela (On/Off)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle800" onchange="toggleMax(800)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <span>1000 Cartela (On/Off)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle1000" onchange="toggleMax(1000)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">💳 Payment Methods Setting</div>
+          <div class="permit-box">
+            <input type="text" id="telebirrNumberInput" class="setting-input" placeholder="Telebirr Number (e.g. 0928361886)">
+            <input type="text" id="telebirrNameInput" class="setting-input" placeholder="Telebirr Name (e.g. Lucky Bingo)">
+            <button class="btn-send" style="margin-top:10px; background:#fbbf24; color:#000;" onclick="savePaymentSettings()">💾 Save Payment Settings</button>
+            <div id="paymentStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">🛠️ Telegram Help Setting</div>
+          <div class="permit-box">
+            <input type="text" id="helpTelegramInput" class="setting-input" placeholder="Help Telegram Username (e.g. Lucky_bingos_officals)">
+            <button class="btn-send" style="margin-top:10px; background:#3b82f6;" onclick="saveHelpSetting()">💾 Save Help Setting</button>
+            <div id="helpStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-title">🔓 Permit Player</div>
+          <div class="permit-box">
+            <input type="text" id="permitTelegramId" class="setting-input" placeholder="Enter Telegram ID">
+            <div class="permit-buttons">
+              <button class="btn-permit" style="background:#10b981; color:#fff; padding:12px; border:none; border-radius:8px; font-weight:bold;" onclick="setPermit(1)">✅ Permit</button>
+              <button class="btn-revoke" style="background:#ef4444; color:#fff; padding:12px; border:none; border-radius:8px; font-weight:bold;" onclick="setPermit(0)">❌ Revoke</button>
+            </div>
+            <div id="permitStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="viewCardsModal" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); align-items:center; justify-content:center;">
+    <div style="background:#1e293b; padding:20px; border-radius:12px; width:90%; max-width:400px; max-height:80vh; overflow-y:auto; border:2px solid #10b981; text-align:center;">
+      <h3 style="color:#10b981; margin-bottom:15px;" id="viewCardsTitle">Player Cards</h3>
+      <div id="viewCardsContent" style="display:flex; flex-direction:column; gap:15px; align-items:center;"></div>
+      <button onclick="document.getElementById('viewCardsModal').style.display='none'" style="margin-top:20px; padding:10px 20px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Close</button>
+    </div>
+  </div>
+
+  <div id="editWalletModal" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); align-items:center; justify-content:center;">
+    <div style="background:#1e293b; padding:20px; border-radius:12px; width:90%; max-width:350px; border:2px solid #3b82f6; text-align:center;">
+      <h3 style="color:#3b82f6; margin-bottom:15px;" id="editWalletTitle">Edit Wallet</h3>
+      <input type="number" id="editWalletAmount" class="setting-input" placeholder="New Amount (Birr)" style="margin-bottom:15px;">
+      <input type="hidden" id="editWalletUserId">
+      <input type="hidden" id="editWalletField">
+      <div style="display:flex; gap:10px;">
+        <button onclick="saveWalletEdit()" style="flex:1; padding:10px; background:#10b981; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Save</button>
+        <button onclick="document.getElementById('editWalletModal').style.display='none'" style="flex:1; padding:10px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="userDetailsModal" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); align-items:center; justify-content:center;">
+    <div style="background:#1e293b; padding:20px; border-radius:12px; width:90%; max-width:450px; max-height:80vh; overflow-y:auto; border:2px solid #8b5cf6; text-align:center;">
+      <h3 style="color:#8b5cf6; margin-bottom:15px;" id="userDetailsTitle">User Details</h3>
+      <div id="userDetailsContent" style="text-align:left; font-size:13px; line-height:1.8;"></div>
+      <button onclick="document.getElementById('userDetailsModal').style.display='none'" style="margin-top:20px; padding:10px 20px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; width:100%;">Close</button>
+    </div>
+  </div>
+
+  <div id="directMessageModal" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); align-items:center; justify-content:center;">
+    <div style="background:#1e293b; padding:20px; border-radius:12px; width:90%; max-width:350px; border:2px solid #3b82f6; text-align:center;">
+      <h3 style="color:#3b82f6; margin-bottom:15px;">Send Direct Message</h3>
+      <input type="hidden" id="dmUserId">
+      <textarea id="dmMessage" class="setting-input" placeholder="Type your message here..." style="margin-bottom:15px; min-height:80px; resize:vertical;"></textarea>
+      <div style="display:flex; gap:10px;">
+        <button onclick="sendDirectMessage()" style="flex:1; padding:10px; background:#10b981; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Send</button>
+        <button onclick="document.getElementById('directMessageModal').style.display='none'" style="flex:1; padding:10px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let adminCode = "";
+    const socket = io();
+    let isAutoOn = true;
+    let currentSpeed = 5000;
+    let currentMax = 600;
+    let currentCountdown = 50;
+    let unreadNotifications = 0;
+    let allUsers = [];
+    let inviteSettings = { enabled: false, referrerBonus: 20, newUserBonus: 10 };
+    let depositBonusSettings = { enabled: false, percent: 10, duration: 3600 };
+    let currentGameCalled = [];
+
+    socket.on('newTransaction', (data) => {
+      if (document.getElementById('dashboard').style.display !== 'none') {
+        unreadNotifications++;
+        updateBellBadge();
+        showToast(data);
+        loadData();
+      }
+    });
+
+    socket.on('adminRefresh', () => {
+      if(document.getElementById('dashboard').style.display !== 'none') loadData();
+    });
+
+    socket.on('activePlayersUpdate', ({ activePlayers }) => {
+      if(document.getElementById('dashboard').style.display !== 'none') {
+        document.getElementById('activePlayers').innerText = activePlayers;
+        document.getElementById('navPlayerCount').innerText = activePlayers;
+      }
+    });
+
+    socket.on('ballCalled', ({ ball, called }) => {
+      currentGameCalled = called;
+      if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = 'CALLING';
+      if(document.getElementById('lastCallDisplay2')) document.getElementById('lastCallDisplay2').innerText = `${ball.l}-${ball.n}`;
+    });
+
+    socket.on('gameUpdate', (g) => {
+      if(g.phase === 'playing') {
+        if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = 'CALLING';
+      } else if (g.phase === 'ended') {
+        if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = 'GAME OVER';
+      } else if (g.phase === 'stopped' || g.isPaused) {
+        if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = 'WAITING';
+      } else if (g.phase === 'lobby') {
+        if(document.getElementById('gamePhaseDisplay2')) {
+          const phaseText = (g.countdown > 0) ? 'COUNTDOWN' : 'WAITING';
+          document.getElementById('gamePhaseDisplay2').innerText = phaseText;
+        }
+      }
+      
+      if(document.getElementById('derashDisplay2')) document.getElementById('derashDisplay2').innerText = `${(g.derash || 0).toFixed(2)} Birr`;
+      if(document.getElementById('cardsTakenDisplay2')) document.getElementById('cardsTakenDisplay2').innerText = g.taken ? g.taken.length : 0;
+      if(document.getElementById('navPlayerCount')) document.getElementById('navPlayerCount').innerText = g.taken ? g.taken.length : 0;
+    });
+
+    socket.on('countdown', (n) => {
+      if(document.getElementById('gamePhaseDisplay2')) {
+        document.getElementById('gamePhaseDisplay2').innerText = 'COUNTDOWN';
+      }
+    });
+
+    socket.on('gameEnded', (data) => {
+      if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = 'GAME OVER';
+    });
+
+    function showToast(data) {
+      const toast = document.getElementById('toastNotif');
+      const title = document.getElementById('notifTitle');
+      const desc = document.getElementById('notifDesc');
+      
+      if (data && data.username) {
+        title.innerHTML = `New Notifications <span class="badge">NEW</span>`;
+        desc.innerHTML = `👤 <b>${data.username}</b> has requested a <b>${data.type}</b> of <b>${data.amount} Birr</b>.`;
+      } else {
+        title.innerHTML = `New Notifications <span class="badge">NEW</span>`;
+        desc.innerHTML = `New transaction received!`;
+      }
+      
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 5000);
+    }
+
+    function updateBellBadge() {
+      const badge = document.getElementById('bellBadge');
+      if(unreadNotifications > 0) {
+        badge.innerText = unreadNotifications;
+        badge.classList.add('active');
+      } else {
+        badge.classList.remove('active');
+      }
+    }
+
+    function clearNotifications() {
+      unreadNotifications = 0;
+      updateBellBadge();
+    }
+
+    function showTab(tabId, event) {
+      document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.remove('active');
+        el.classList.add('hidden');
+      });
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      
+      const targetTab = document.getElementById(tabId);
+      targetTab.classList.remove('hidden');
+      setTimeout(() => { targetTab.classList.add('active'); }, 10);
+      
+      if(event) event.target.classList.add('active');
+      
+      if(tabId === 'controlTab' || tabId === 'dashboardTab') { fetchGameStatus(); loadData(); }
+      if(tabId === 'settingsTab') { loadSettings(); }
+      if(tabId === 'leaderboardTab') { loadLeaderboard(); }
+      if(tabId === 'inviteTab') { loadInviteSettings(); }
+      if(tabId === 'depositBonusTab') { loadDepositBonus(); }
+      if(tabId === 'activePlayersTab') { loadActivePlayersTab(); }
+      if(tabId === 'liveCartelasTab') { loadLiveCartelas(); }
+      if(tabId === 'roboticTab') { loadRoboticSettings(); }
+      if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); }
+    }
+
+    function login() {
+      adminCode = document.getElementById('adminCode').value;
+      if (!adminCode) return alert("እባክዎ ኮዱን ያስገቡ!");
+
+      fetch('/api/admin/data', { headers: { 'Authorization': adminCode } })
+        .then(res => {
+          if (res.ok) {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('dashboard').style.display = 'flex';
+            document.getElementById('topNav').style.display = 'flex';
+            loadData();
+            fetchGameStatus();
+          } else { alert("❌ የተሳሳተ ኮድ!"); }
+        }).catch(() => alert("❌ ግንኙነት አልተሳካም።"));
+    }
+
+    function loadData() {
+      fetch('/api/admin/data', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          let totalPlay = 0;
+          allUsers = data.users;
+          
+          renderPlayersList(data.users);
+
+          data.users.forEach(u => { totalPlay += u.playWallet || 0; });
+
+          if(document.getElementById('totalBotUsers')) document.getElementById('totalBotUsers').innerText = data.totalBotUsers;
+          if(document.getElementById('activePlayers')) document.getElementById('activePlayers').innerText = data.activePlayers;
+          if(document.getElementById('navPlayerCount')) document.getElementById('navPlayerCount').innerText = data.activePlayers;
+          if(document.getElementById('totalPlayWallet')) document.getElementById('totalPlayWallet').innerText = `${totalPlay.toFixed(2)} Birr`;
+          
+          if(document.getElementById('dailyDeposit')) document.getElementById('dailyDeposit').innerText = `${(data.dailyDeposit || 0).toFixed(2)} Birr`;
+          if(document.getElementById('dailyWithdraw')) document.getElementById('dailyWithdraw').innerText = `${(data.dailyWithdraw || 0).toFixed(2)} Birr`;
+          if(document.getElementById('weeklyDeposit')) document.getElementById('weeklyDeposit').innerText = `${(data.weeklyDeposit || 0).toFixed(2)} Birr`;
+          if(document.getElementById('weeklyWithdraw')) document.getElementById('weeklyWithdraw').innerText = `${(data.weeklyWithdraw || 0).toFixed(2)} Birr`;
+          if(document.getElementById('monthlyDeposit')) document.getElementById('monthlyDeposit').innerText = `${(data.monthlyDeposit || 0).toFixed(2)} Birr`;
+          if(document.getElementById('monthlyWithdraw')) document.getElementById('monthlyWithdraw').innerText = `${(data.monthlyWithdraw || 0).toFixed(2)} Birr`;
+
+          if(document.getElementById('totalDeposit')) document.getElementById('totalDeposit').innerText = `${(data.totalDeposit || 0).toFixed(2)} Birr`;
+          if(document.getElementById('totalWithdraw')) document.getElementById('totalWithdraw').innerText = `${(data.totalWithdraw || 0).toFixed(2)} Birr`;
+          if(document.getElementById('netTotal')) document.getElementById('netTotal').innerText = `${(data.netTotal || 0).toFixed(2)} Birr`;
+          
+          if(document.getElementById('cardsTakenDisplay')) document.getElementById('cardsTakenDisplay').innerText = data.cardsTaken || 0;
+          if(document.getElementById('cardsTakenDisplay2')) document.getElementById('cardsTakenDisplay2').innerText = data.cardsTaken || 0;
+
+          const feed = document.getElementById('activityFeed');
+          if(feed) {
+            feed.innerHTML = '';
+            data.activity.forEach(a => {
+              const icon = a.type === 'user' ? '👤' : '💰';
+              const iconClass = a.type === 'user' ? 'user' : 'tx';
+              feed.innerHTML += `
+                <div class="feed-card">
+                  <div class="feed-icon ${iconClass}">${icon}</div>
+                  <div>
+                    <div style="font-size:13px; font-weight:bold;">${a.text}</div>
+                    <div style="font-size:11px; color:#9ca3af;">${new Date(a.time).toLocaleTimeString()}</div>
+                  </div>
+                </div>
+              `;
+            });
+          }
+
+          const pDep = document.getElementById('pendingDeposits'); pDep.innerHTML = '';
+          if (data.pendingDeposits.length === 0) pDep.innerHTML = `<tr><td colspan="8" style="text-align:center;">No pending deposits.</td></tr>`;
+          else {
+            data.pendingDeposits.forEach(t => {
+              pDep.innerHTML += `<tr>
+                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
+                <td style="color:#10b981; font-weight:bold;">${t.amount} Birr</td>
+                <td>
+                  ${t.user_phone || t.phone || 'N/A'}
+                  ${(t.user_phone || t.phone) ? `<button class="copy-btn" onclick="copyToClipboard('${t.user_phone || t.phone}')">Copy</button>` : ''}
+                </td>
+                <td>${t.txid || 'N/A'}</td>
+                <td style="text-transform:capitalize;">${t.type}</td>
+                <td style="color:#fbbf24;">${t.status}</td>
+                <td>
+                  <button class="btn btn-approve" onclick="processTx(${t.id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx(${t.id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
+                </td>
+              </tr>`;
+            });
+          }
+
+          const pWit = document.getElementById('pendingWithdraws'); pWit.innerHTML = '';
+          if (data.pendingWithdraws.length === 0) pWit.innerHTML = `<tr><td colspan="7" style="text-align:center;">No pending withdrawals.</td></tr>`;
+          else {
+            data.pendingWithdraws.forEach(t => {
+              pWit.innerHTML += `<tr>
+                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
+                <td style="color:#ef4444; font-weight:bold;">${t.amount} Birr</td>
+                <td>
+                  ${t.phone || 'N/A'}
+                  ${t.phone ? `<button class="copy-btn" onclick="copyToClipboard('${t.phone}')">Copy</button>` : ''}
+                </td>
+                <td style="text-transform:capitalize;">${t.type}</td>
+                <td style="color:#fbbf24;">${t.status}</td>
+                <td>
+                  <button class="btn btn-approve" onclick="processTx(${t.id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx(${t.id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
+                </td>
+              </tr>`;
+            });
+          }
+
+          const pendingCount = (data.pendingDeposits.length + data.pendingWithdraws.length);
+          const badge = document.getElementById('transactionsBadge');
+          if (badge) {
+            if (pendingCount > 0) {
+              badge.innerText = pendingCount;
+              badge.classList.add('show');
+            } else {
+              badge.classList.remove('show');
+            }
+          }
+
+          const dHist = document.getElementById('depositHistory'); dHist.innerHTML = '';
+          if (data.depHistory.length === 0) dHist.innerHTML = `<tr><td colspan="7" style="text-align:center;">No deposit history.</td></tr>`;
+          else {
+            data.depHistory.forEach(t => {
+              const color = t.status === 'approved' ? '#10b981' : '#ef4444';
+              dHist.innerHTML += `<tr>
+                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
+                <td style="color:#10b981; font-weight:bold;">${t.amount} Birr</td>
+                <td>${t.phone || 'N/A'}</td>
+                <td>${t.txid || 'N/A'}</td>
+                <td style="text-transform:capitalize;">${t.type}</td>
+                <td style="color:${color}; font-weight:bold;">${t.status}</td>
+              </tr>`;
+            });
+          }
+
+          const wHist = document.getElementById('withdrawHistory'); wHist.innerHTML = '';
+          if (data.witHistory.length === 0) wHist.innerHTML = `<tr><td colspan="6" style="text-align:center;">No withdrawal history.</td></tr>`;
+          else {
+            data.witHistory.forEach(t => {
+              const color = t.status === 'approved' ? '#10b981' : '#ef4444';
+              wHist.innerHTML += `<tr>
+                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
+                <td style="color:#ef4444; font-weight:bold;">${t.amount} Birr</td>
+                <td>
+                  ${t.phone || 'N/A'}
+                  ${t.phone ? `<button class="copy-btn" onclick="copyToClipboard('${t.phone}')">Copy</button>` : ''}
+                </td>
+                <td style="text-transform:capitalize;">${t.type}</td>
+                <td style="color:${color}; font-weight:bold;">${t.status}</td>
+              </tr>`;
+            });
+          }
+
+          const gBody = document.getElementById('gamesTable'); gBody.innerHTML = '';
+          if(!data.games || data.games.length === 0) gBody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No games yet.</td></tr>`;
+          else {
+            data.games.forEach(g => {
+              gBody.innerHTML += `<tr>
+                <td>${new Date(g.created_at).toLocaleString()}</td>
+                <td>${g.id}</td>
+                <td>${g.bet} Birr</td>
+                <td style="color:#fbbf24; font-weight:bold;">${g.derash} Birr</td>
+                <td>${g.selected_cartelas || '-'}</td>
+                <td style="color:#10b981;">${g.winner_cartelas || '-'}</td>
+                <td style="color:#3b82f6; font-weight:bold;">${g.winner_name || '-'}</td>
+              </tr>`;
+            });
+          }
+
+          if (data.max_cartela) {
+            currentMax = data.max_cartela;
+            document.getElementById('toggle800').checked = (currentMax === 800);
+            document.getElementById('toggle1000').checked = (currentMax === 1000);
+          }
+        }).catch(err => console.error(err));
+    }
+
+    function clearTransactions() {
+      if(!confirm("Are you sure you want to DELETE ALL transaction history? This cannot be undone!")) return;
+      
+      fetch('/api/admin/clear-transactions', {
+        method: 'DELETE',
+        headers: { 'Authorization': adminCode }
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          alert("🗑️ All transactions deleted successfully!");
+          loadData();
+        } else {
+          alert("❌ Error deleting transactions.");
+        }
+      });
+    }
+
+    function clearGameHistory() {
+      if(!confirm("Are you sure you want to DELETE ALL game history? This cannot be undone!")) return;
+      
+      fetch('/api/admin/clear-game-history', {
+        method: 'DELETE',
+        headers: { 'Authorization': adminCode }
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          alert("🗑️ All game history deleted successfully!");
+          loadData();
+        } else {
+          alert("❌ Error deleting game history.");
+        }
+      });
+    }
+
+    // 🆕 GRID LIVE PLAYERS (like image)
+    function loadActivePlayersTab() {
+      fetch('/api/admin/active-players', { headers: { 'Authorization': adminCode } })
+      .then(r => r.json())
+      .then(players => {
+        const activeList = document.getElementById('activePlayersListTab');
+        activeList.innerHTML = '';
+
+        const realPlayers = players.filter(p => !p.isBot);
+        const botPlayers = players.filter(p => p.isBot);
+
+        document.getElementById('liveRealCount').innerText = realPlayers.length;
+        document.getElementById('liveBotCountDisplay').innerText = botPlayers.length;
+        document.getElementById('navPlayerCount').innerText = players.length;
+
+        if(players.length === 0) {
+          activeList.innerHTML = '<p style="color:#9ca3af; font-size:12px; text-align:center; grid-column: 1 / -1;">No active players currently in game.</p>';
+          return;
+        }
+
+        players.forEach(p => {
+          const isBot = p.isBot === true;
+          const user = !isBot ? allUsers.find(u => u.telegram_id === p.uid) : null;
+          const displayName = isBot ? p.name : (user ? user.username : p.name);
+          const avatarClass = isBot ? 'bot' : 'real';
+          const badgeClass = isBot ? 'bot' : 'real';
+          const badgeText = isBot ? 'BOT' : 'REAL';
+          const cardClass = isBot ? 'bot' : 'real';
+          
+          const nameDisplay = isBot 
+            ? `<span>@${displayName}</span>` 
+            : `<span class="l-username-link" onclick="showUserDetails('${p.uid}')">@${displayName}</span>`;
+
+          activeList.innerHTML += `
+            <div class="live-card ${cardClass}">
+              <div class="l-name">
+                <div class="l-avatar ${avatarClass}">${isBot ? '🤖' : '👤'}</div>
+                ${nameDisplay}
+                <span class="badge ${badgeClass}">${badgeText}</span>
+              </div>
+              <div class="l-cartelas">🎴 ${p.cartelasCount} Cards (${p.cartelas.slice(0, 4).join(', ')})</div>
+              <div class="l-actions">
+                ${!isBot ? `<button class="l-action purple" onclick="showUserDetails('${p.uid}')" title="Details">📋</button>` : ''}
+                <button class="l-action green" onclick="viewPlayerCards('${p.uid}', '${p.name}')" title="Cards">👁️</button>
+              </div>
+            </div>
+          `;
+        });
+      });
+    }
+
+    function loadLiveCartelas() {
+      fetch('/api/admin/active-players', { headers: { 'Authorization': adminCode } })
+      .then(r => r.json())
+      .then(players => {
+        const tbody = document.getElementById('liveCartelasTable');
+        tbody.innerHTML = '';
+        if(players.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No active players currently in game.</td></tr>`;
+          return;
+        }
+        
+        players.forEach((p, index) => {
+          const isBot = p.isBot === true;
+          const user = !isBot ? allUsers.find(u => u.telegram_id === p.uid) : null;
+          const displayName = isBot ? p.name : (user ? user.username : p.name);
+          const badge = isBot ? '<span style="font-size:9px; padding:1px 4px; border-radius:4px; background:rgba(139,92,246,0.2); color:#8b5cf6; border:1px solid #8b5cf6;">BOT</span>' : '<span style="font-size:9px; padding:1px 4px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981; border:1px solid #10b981;">REAL</span>';
+          
+          tbody.innerHTML += `<tr>
+            <td style="color:#fbbf24; font-weight:bold;">#${index + 1}</td>
+            <td>${p.cartelas.join(', ')}</td>
+            <td>${isBot ? `@${displayName}` : `<span class="p-username-link" onclick="showUserDetails('${p.uid}')">@${displayName || p.uid}</span>`} ${badge}</td>
+            <td><button class="btn btn-approve" onclick="viewPlayerCards('${p.uid}', '${p.name}')">👁️ View</button></td>
+          </tr>`;
+        });
+      });
+    }
+
+    function showUserDetails(telegram_id) {
+      fetch(`/api/admin/user-details/${telegram_id}`, { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('userDetailsTitle').innerText = `Details for @${data.username || data.telegram_id}`;
+          
+          const refDisplay = data.referred_by 
+            ? `<span style="color:#8b5cf6; cursor:pointer; text-decoration:underline;" onclick="showUserDetails('${data.referred_by}')">@${data.referrer_username || data.referred_by}</span> (📱 ${data.referrer_phone || 'N/A'})`
+            : 'None';
+
+          document.getElementById('userDetailsContent').innerHTML = `
+            <p><strong>User Name:</strong> @${data.username || 'N/A'}</p>
+            <p><strong>Win Wallet:</strong> <span style="color:#fff;">${data.winWallet} Birr</span> 
+               <button onclick="openEditWallet('${data.telegram_id}', 'win', ${data.winWallet})" style="background:#3b82f6; color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:10px; cursor:pointer; margin-left:5px;">Edit</button>
+            </p>
+            <p><strong>Play Wallet:</strong> <span style="color:#fbbf24;">${data.playWallet} Birr</span>
+               <button onclick="openEditWallet('${data.telegram_id}', 'play', ${data.playWallet})" style="background:#3b82f6; color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:10px; cursor:pointer; margin-left:5px;">Edit</button>
+            </p>
+            <p><strong>Phone:</strong> ${data.phone || 'N/A'}</p>
+            <p><strong>Game Won:</strong> <span style="color:#10b981;">${data.totalWins}</span></p>
+            <p><strong>Joined:</strong> ${data.created_at ? new Date(data.created_at).toLocaleString() : 'N/A'}</p>
+            <hr style="border-color:#334155; margin:10px 0;">
+            <p><strong>Invited By (ጋባዥ):</strong> ${refDisplay}</p>
+            <p><strong>Total Invited:</strong> <span style="color:#10b981;">${data.totalInvited}</span></p>
+            <p><strong>Bonus Gained:</strong> <span style="color:#8b5cf6;">+${data.totalBonusGained} Birr</span></p>
+            <hr style="border-color:#334155; margin:10px 0;">
+            <p><strong>Invited Users:</strong></p>
+            <ul style="padding-left:20px; font-size:12px; color:#9ca3af; max-height:100px; overflow-y:auto;">
+              ${data.referrals.length > 0 ? data.referrals.map(r => `<li>@${r.username || r.telegram_id} (Play: ${r.playWallet} Birr)</li>`).join('') : '<li>None</li>'}
+            </ul>
+            <hr style="border-color:#334155; margin:10px 0;">
+            <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
+              <button onclick="openDirectMessage('${data.telegram_id}')" style="background:#3b82f6; color:#fff; padding:8px 12px; border:none; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer;">💬 Direct Message</button>
+              <button onclick="toggleUserStatus('${data.telegram_id}', ${data.is_active === 1 ? 0 : 1})" style="background:${data.is_active === 1 ? '#ef4444' : '#10b981'}; color:#fff; padding:8px 12px; border:none; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer;">${data.is_active === 1 ? '🚫 Deactivate' : '✅ Activate'}</button>
+              <button onclick="deleteUser('${data.telegram_id}')" style="background:#ef4444; color:#fff; padding:8px 12px; border:none; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer;">🗑️ Delete Player</button>
+            </div>
+          `;
+          document.getElementById('userDetailsModal').style.display = 'flex';
+        });
+    }
+
+    function toggleUserStatus(telegram_id, status) {
+      if(!confirm(`Are you sure you want to ${status === 1 ? 'activate' : 'deactivate'} this player?`)) return;
+      
+      fetch('/api/admin/user-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telegram_id, status })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          alert(`✅ User ${status === 1 ? 'activated' : 'deactivated'}!`);
+          document.getElementById('userDetailsModal').style.display = 'none';
+          loadData();
+        }
+      });
+    }
+
+    function deleteUser(telegram_id) {
+      if(!confirm("Are you sure you want to completely DELETE this player from the database? This action cannot be undone!")) return;
+      
+      fetch(`/api/admin/delete-user/${telegram_id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': adminCode }
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          alert("🗑️ Player deleted successfully!");
+          document.getElementById('userDetailsModal').style.display = 'none';
+          loadData();
+        }
+      });
+    }
+
+    function openDirectMessage(telegram_id) {
+      document.getElementById('dmUserId').value = telegram_id;
+      document.getElementById('dmMessage').value = '';
+      document.getElementById('directMessageModal').style.display = 'flex';
+    }
+
+    function sendDirectMessage() {
+      const telegram_id = document.getElementById('dmUserId').value;
+      const message = document.getElementById('dmMessage').value.trim();
+      if(!message) return alert("Type a message");
+      
+      fetch('/api/admin/direct-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telegram_id, message })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          alert("✉️ Message sent successfully!");
+          document.getElementById('directMessageModal').style.display = 'none';
+        }
+      });
+    }
+
+    function viewPlayerCards(uid, name) {
+      document.getElementById('viewCardsTitle').innerText = `Cards for ${name}`;
+      document.getElementById('viewCardsContent').innerHTML = '<p>Loading...</p>';
+      document.getElementById('viewCardsModal').style.display = 'flex';
+
+      fetch(`/api/admin/player-cards/${uid}`, { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          const container = document.getElementById('viewCardsContent');
+          container.innerHTML = '';
+          if(data.cards.length === 0) container.innerHTML = '<p>No cards selected.</p>';
+          
+          const colors = { B: '#3b82f6', I: '#8b5cf6', N: '#ec4899', G: '#22c55e', O: '#f97316' };
+          const calledSet = new Set((data.called || []).map(b => `${b.l}-${b.n}`));
+          
+          data.cards.forEach(card => {
+            let html = `<div style="background:#0f172a; padding:10px; border-radius:8px; width:100%; max-width:280px; border:1px solid #334155;">
+              <div style="text-align:center; color:#fbbf24; font-weight:bold; margin-bottom:5px;">Cartela #${card.id}</div>
+              <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:2px;">`;
+            
+            for(let r=0; r<5; r++){
+              for(let c=0; c<5; c++){
+                const cell = card.grid[r][c];
+                const isCalled = cell.free || calledSet.has(`${cell.l}-${cell.n}`);
+                if(cell.free) {
+                  html += `<div style="background:#22c55e; aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:4px; font-size:12px; color:#fff;">✨</div>`;
+                } else {
+                  const bg = isCalled ? colors[cell.l] : '#1e293b';
+                  html += `<div style="background:${bg}; color:#fff; aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:4px; font-weight:bold; font-size:12px;">${cell.n}</div>`;
+                }
+              }
+            }
+            html += `</div></div>`;
+            container.innerHTML += html;
+          });
+        });
+    }
+
+    function loadLeaderboard() {
+      fetch('/api/admin/leaderboard', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          const list = document.getElementById('leaderboardList');
+          list.innerHTML = '';
+          if(data.length === 0) list.innerHTML = '<p style="color:#9ca3af; font-size:12px; text-align:center;">No referrals yet.</p>';
+          data.forEach((u, index) => {
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+            list.innerHTML += `
+              <div class="leaderboard-row" onclick="showUserDetails('${u.telegram_id}')">
+                <div style="font-size:24px; font-weight:bold; width:40px; text-align:center;">${medal}</div>
+                <div style="flex:1;">
+                  <div style="font-weight:bold; font-size:14px; color:#8b5cf6; text-decoration:underline;">@${u.username || 'N/A'}</div>
+                  <div style="font-size:11px; color:#9ca3af; margin-top:2px;">ID: ${u.telegram_id} | Phone: ${u.phone || 'N/A'}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:18px; font-weight:bold; color:#10b981;">${u.referral_count} <span style="font-size:10px; font-weight:normal; color:#9ca3af;">Invites</span></div>
+                  <div style="font-size:11px; color:#fbbf24;">+${u.bonus_gained} Birr</div>
+                </div>
+              </div>
+            `;
+          });
+        });
+    }
+
+    // 🆕 GRID PLAYERS LIST (like image)
+    function renderPlayersList(users) {
+      const uBody = document.getElementById('usersListContainer'); uBody.innerHTML = '';
+      if (users.length === 0) {
+        uBody.innerHTML = '<p style="color:#9ca3af; text-align:center; grid-column: 1 / -1;">No players yet.</p>';
+        return;
+      }
+      users.forEach(u => {
+        const referrer = u.referrer_name ? '@'+u.referrer_name : 'None';
+        uBody.innerHTML += `
+          <div class="player-card-grid" data-search="${(u.username || '').toLowerCase()} ${u.telegram_id} ${(u.phone || '')} ${(u.referrer_name || '').toLowerCase()}">
+            <div class="p-name">
+              <div class="p-avatar real">👤</div>
+              <span class="p-username-link" onclick="showUserDetails('${u.telegram_id}')">@${u.username || 'N/A'}</span>
+            </div>
+            <div class="p-cartelas" style="font-size:9px; color:#9ca3af;">ID: ${u.telegram_id}</div>
+            <div class="p-cartelas" style="font-size:9px; color:#9ca3af;">📱 ${u.phone || 'N/A'}</div>
+            <div class="p-cartelas" style="font-size:9px; color:#8b5cf6;">ጋባዥ: ${referrer}</div>
+            <div style="display:flex; gap:4px; margin-top:2px;">
+              <span class="p-action" style="background:#0f172a; color:#fff; cursor:pointer; border:1px solid #334155;" onclick="openEditWallet('${u.telegram_id}', 'win', ${u.winWallet || 0})">💳 ${u.winWallet || 0}</span>
+              <span class="p-action" style="background:#0f172a; color:#22c55e; cursor:pointer; border:1px solid #334155;" onclick="openEditWallet('${u.telegram_id}', 'play', ${u.playWallet || 0})">🎮 ${u.playWallet || 0}</span>
+            </div>
+            <div class="p-actions">
+              <button class="p-action purple" onclick="showUserDetails('${u.telegram_id}')" title="Details">📋</button>
+              <button class="p-action blue" onclick="openDirectMessage('${u.telegram_id}')" title="DM">💬</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function filterPlayers() {
+      const query = document.getElementById('searchPlayerInput').value.toLowerCase();
+      const cards = document.querySelectorAll('.player-card-grid');
+      cards.forEach(c => {
+        if(c.getAttribute('data-search').includes(query)) {
+          c.style.display = 'flex';
+        } else {
+          c.style.display = 'none';
+        }
+      });
+    }
+
+    function openEditWallet(userId, field, currentAmount) {
+      document.getElementById('editWalletUserId').value = userId;
+      document.getElementById('editWalletField').value = field;
+      document.getElementById('editWalletAmount').value = currentAmount;
+      document.getElementById('editWalletTitle').innerText = field === 'win' ? 'Edit Win Wallet' : 'Edit Play Wallet';
+      document.getElementById('editWalletModal').style.display = 'flex';
+    }
+
+    function saveWalletEdit() {
+      const telegram_id = document.getElementById('editWalletUserId').value;
+      const field = document.getElementById('editWalletField').value;
+      const amount = parseFloat(document.getElementById('editWalletAmount').value);
+
+      if(isNaN(amount)) return alert("Invalid amount");
+
+      fetch('/api/admin/edit-wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telegram_id, field, amount })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('editWalletModal').style.display = 'none';
+          loadData();
+        } else alert('Error editing wallet');
+      });
+    }
+
+    function loadSettings() {
+      fetch('/api/admin/settings', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          currentMax = data.max_cartela;
+          currentCountdown = data.countdown;
+          document.getElementById('toggle800').checked = (currentMax === 800);
+          document.getElementById('toggle1000').checked = (currentMax === 1000);
+          document.getElementById('countdownSelect').value = currentCountdown;
+          
+          if(document.getElementById('telebirrNumberInput')) document.getElementById('telebirrNumberInput').value = data.telebirr_number || '';
+          if(document.getElementById('telebirrNameInput')) document.getElementById('telebirrNameInput').value = data.telebirr_name || '';
+          if(document.getElementById('helpTelegramInput')) document.getElementById('helpTelegramInput').value = data.help_telegram || '';
+        }).catch(err => console.error(err));
+    }
+
+    function savePaymentSettings() {
+      const telebirr_number = document.getElementById('telebirrNumberInput').value.trim();
+      const telebirr_name = document.getElementById('telebirrNameInput').value.trim();
+      if (!telebirr_number || !telebirr_name) return alert("Please fill both fields");
+
+      fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telebirr_number, telebirr_name })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('paymentStatus').innerText = `✅ Payment settings saved!`;
+        } else {
+          document.getElementById('paymentStatus').innerText = `❌ Error saving settings.`;
+        }
+      });
+    }
+
+    function saveHelpSetting() {
+      const help_telegram = document.getElementById('helpTelegramInput').value.trim();
+      if (!help_telegram) return alert("Please enter a username");
+
+      fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ help_telegram })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('helpStatus').innerText = `✅ Help username saved!`;
+        } else {
+          document.getElementById('helpStatus').innerText = `❌ Error saving.`;
+        }
+      });
+    }
+
+    function changeCountdown(val) {
+      fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ countdown: parseInt(val) })
+      }).then(res => res.json()).then(data => {
+        if(data.success) alert(`✅ Countdown set to ${val}s`);
+      });
+    }
+
+    function toggleMax(value) {
+      let newValue = 600;
+      if (value === 800 && document.getElementById('toggle800').checked) {
+        newValue = 800;
+        document.getElementById('toggle1000').checked = false;
+      } else if (value === 1000 && document.getElementById('toggle1000').checked) {
+        newValue = 1000;
+        document.getElementById('toggle800').checked = false;
+      } else {
+        document.getElementById('toggle800').checked = false;
+        document.getElementById('toggle1000').checked = false;
+      }
+
+      fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ max_cartela: newValue })
+      }).then(res => res.json()).then(data => {
+        if (data.success) currentMax = data.max_cartela;
+      });
+    }
+
+    function setPermit(permit) {
+      const telegram_id = document.getElementById('permitTelegramId').value.trim();
+      if (!telegram_id) return alert("እባክዎ Telegram ID ያስገቡ!");
+
+      fetch('/api/admin/permit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telegram_id, permit })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          if (data.changes === 0) {
+            document.getElementById('permitStatus').innerText = `⚠️ ተጫዋቹ አልተገኘም!`;
+          } else {
+            document.getElementById('permitStatus').innerText = permit ? `✅ Permit granted` : `❌ Permit revoked`;
+          }
+        }
+      });
+    }
+
+    function giveBonus() {
+      const telegram_id = document.getElementById('bonusTelegramId').value.trim();
+      const amount = parseFloat(document.getElementById('bonusAmount').value);
+      if(!telegram_id || !amount) return alert("Enter Telegram ID and Amount");
+
+      fetch('/api/admin/give-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ telegram_id, amount })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('bonusStatus').innerText = `✅ Bonus of ${amount} Birr sent successfully!`;
+          document.getElementById('bonusTelegramId').value = '';
+          document.getElementById('bonusAmount').value = '';
+        } else {
+          document.getElementById('bonusStatus').innerText = `❌ User not found!`;
+        }
+      });
+    }
+
+    function sendBonusBroadcast() {
+      const amount = parseFloat(document.getElementById('bonusAmountBroadcast').value);
+      const message = document.getElementById('bonusMessageBroadcast').value.trim();
+      const duration = parseInt(document.getElementById('bonusDuration').value);
+      
+      if(!amount || !message) return alert("Enter amount and message");
+      
+      fetch('/api/admin/send-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ amount, message, duration })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('bonusBroadcastStatus').innerText = `✅ Bonus of ${amount} Birr sent to all players!`;
+          document.getElementById('bonusAmountBroadcast').value = '';
+          document.getElementById('bonusMessageBroadcast').value = '';
+        } else {
+          document.getElementById('bonusBroadcastStatus').innerText = `❌ Error: ${data.error}`;
+        }
+      });
+    }
+
+    function loadDepositBonus() {
+      fetch('/api/admin/deposit-bonus', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('depositBonusEnabled').checked = data.enabled;
+          document.getElementById('depositBonusPercent').value = data.percent;
+          document.getElementById('depositBonusDuration').value = data.duration;
+        });
+    }
+
+    function toggleDepositBonus() {
+      const enabled = document.getElementById('depositBonusEnabled').checked;
+      fetch('/api/admin/deposit-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('depositBonusStatus').innerText = enabled ? '✅ Deposit Bonus Enabled' : '❌ Deposit Bonus Disabled';
+        }
+      });
+    }
+
+    function saveDepositBonus() {
+      const enabled = true;
+      const percent = parseInt(document.getElementById('depositBonusPercent').value);
+      const duration = parseInt(document.getElementById('depositBonusDuration').value);
+      
+      fetch('/api/admin/deposit-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled, percent, duration })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('depositBonusStatus').innerText = `✅ Bonus Activated! ${percent}% for ${duration}s`;
+          document.getElementById('depositBonusEnabled').checked = true;
+        }
+      });
+    }
+
+    function deactivateDepositBonus() {
+      fetch('/api/admin/deposit-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled: false })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('depositBonusStatus').innerText = '❌ Deposit Bonus Deactivated';
+          document.getElementById('depositBonusEnabled').checked = false;
+        }
+      });
+    }
+
+    function createPromo() {
+      const code = document.getElementById('promoCodeInput').value.trim();
+      const amount = parseFloat(document.getElementById('promoAmountInput').value);
+      const max_uses = parseInt(document.getElementById('promoMaxUsesInput').value) || 100;
+      if(!code || !amount) return alert("Code and amount required");
+      
+      fetch('/api/admin/promo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ code, amount, max_uses })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('promoStatus').innerText = `✅ Promo ${code.toUpperCase()} Created for ${amount} Birr & Broadcasted to all!`;
+          document.getElementById('promoCodeInput').value = '';
+          document.getElementById('promoAmountInput').value = '';
+          document.getElementById('promoMaxUsesInput').value = '';
+        } else alert('Error creating promo code. It might already exist.');
+      });
+    }
+
+    function loadInviteSettings() {
+      fetch('/api/admin/invite-bonus', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('inviteEnabled').checked = data.enabled;
+          document.getElementById('referrerBonusSelect').value = data.referrerBonus;
+          document.getElementById('newUserBonusSelect').value = data.newUserBonus;
+          inviteSettings = data;
+        });
+    }
+
+    function toggleInvite() {
+      const enabled = document.getElementById('inviteEnabled').checked;
+      fetch('/api/admin/invite-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('inviteStatus').innerText = enabled ? '✅ Invitation Bonus Enabled' : '❌ Invitation Bonus Disabled';
+        }
+      });
+    }
+
+    function saveInviteSettings() {
+      const referrerBonus = parseInt(document.getElementById('referrerBonusSelect').value);
+      const newUserBonus = parseInt(document.getElementById('newUserBonusSelect').value);
+      
+      fetch('/api/admin/invite-bonus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ referrerBonus, newUserBonus })
+      }).then(res => res.json()).then(data => {
+        if(data.success) {
+          document.getElementById('inviteStatus').innerText = `✅ Settings saved! Referrer: ${referrerBonus} Birr, New User: ${newUserBonus} Birr`;
+        }
+      });
+    }
+
+    function gameControl(action) {
+      fetch('/api/admin/game-control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ action })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          if (action === 'start') {
+            document.getElementById('gamePhaseDisplay2').innerText = 'COUNTDOWN';
+          } else if (action === 'stop') {
+            document.getElementById('gamePhaseDisplay2').innerText = 'WAITING';
+          }
+        }
+      });
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById('autoBtn');
+      const action = isAutoOn ? 'auto-off' : 'auto-on';
+      fetch('/api/admin/game-control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ action })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          isAutoOn = !isAutoOn;
+          btn.innerText = `🤖 Auto: ${isAutoOn ? 'ON' : 'OFF'}`;
+          btn.style.background = isAutoOn ? '#10b981' : '#4b5563';
+        }
+      });
+    }
+
+    function changeSpeedManual(speed) { currentSpeed = parseInt(speed); }
+
+    function sendBroadcastMain() {
+      const message = document.getElementById('broadcastMessageMain').value.trim();
+      if (!message) return alert("እባክዎ መልእክት ይጻፉ!");
+      
+      fetch('/api/admin/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ message })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          alert("✅ መልእክቱ ለሁሉም ተልኳል!");
+          document.getElementById('broadcastMessageMain').value = '';
+        }
+      });
+    }
+
+    function fetchGameStatus() {
+      fetch('/api/admin/current-ball', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          if (data.lastBall) {
+            if(document.getElementById('lastCallDisplay2')) document.getElementById('lastCallDisplay2').innerText = `${data.lastBall.l}-${data.lastBall.n}`;
+          }
+          
+          let phase = 'WAITING';
+          if (data.phase === 'playing' && data.calledCount > 0) phase = 'CALLING';
+          else if (data.phase === 'playing') phase = 'COUNTDOWN';
+          else if (data.phase === 'ended') phase = 'GAME OVER';
+          else if (data.phase === 'stopped' || data.isPaused) phase = 'WAITING';
+          else if (data.phase === 'lobby' && data.countdown > 0) phase = 'COUNTDOWN';
+          
+          if(document.getElementById('gamePhaseDisplay2')) document.getElementById('gamePhaseDisplay2').innerText = phase;
+          
+          if(document.getElementById('cardsTakenDisplay2')) document.getElementById('cardsTakenDisplay2').innerText = data.cardsTaken || 0;
+          if(document.getElementById('derashDisplay2')) document.getElementById('derashDisplay2').innerText = `${(data.derash || 0).toFixed(2)} Birr`;
+
+          isAutoOn = data.autoMode;
+          if(document.getElementById('autoBtn')) {
+            document.getElementById('autoBtn').innerText = `🤖 Auto: ${isAutoOn ? 'ON' : 'OFF'}`;
+            document.getElementById('autoBtn').style.background = isAutoOn ? '#10b981' : '#4b5563';
+          }
+        }).catch(err => console.error(err));
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => alert(`✅ Copied: ${text}`));
+    }
+
+    function processTx(txId, telegram_id, type, amount, action) {
+      fetch('/api/admin/process-transaction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ txId, telegram_id, type, amount, action })
+      }).then(res => res.json()).then(resData => {
+        if (resData.success) loadData(); 
+      });
+    }
+
+    function changePassword() {
+      const newCode = prompt("አዲስ የይለፍ ቃል ያስገቡ (ከ3 ፊደል በላይ)፦");
+      if (!newCode) return;
+      fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ newCode })
+      }).then(res => res.json()).then(data => {
+        if (data.success) { alert("✅ የይለፍ ቃል ተቀይሯል!"); logout(); }
+      });
+    }
+
+    function manualCall() {
+      const ball = document.getElementById('manualBallInput').value.trim();
+      if (!ball) return alert("Enter ball (e.g. B - 10)");
+
+      fetch('/api/admin/manual-call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ ball })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('manualCallStatus').innerText = data.message || `✅ Called: ${ball}`;
+          document.getElementById('manualBallInput').value = '';
+        } else {
+          document.getElementById('manualCallStatus').innerText = `❌ ${data.error}`;
+        }
+      }).catch(() => {
+        document.getElementById('manualCallStatus').innerText = `❌ Error`;
+      });
+    }
+
+    function loadForceWinStatus() {
+      fetch('/api/admin/force-win', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('forceWinToggle').checked = data.forceWin;
+        });
+    }
+
+    function toggleForceWin() {
+      const enabled = document.getElementById('forceWinToggle').checked;
+      fetch('/api/admin/force-win', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('forceWinStatus').innerText = enabled ? '💀 Force Win: ON' : '✅ Force Win: OFF';
+        }
+      });
+    }
+
+    function loadRoboticSettings() {
+      fetch('/api/admin/robotic-settings', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('roboticEnabled').checked = data.enabled;
+          document.getElementById('roboticCountInput').value = data.count;
+          document.getElementById('roboticWinRateSlider').value = data.winRate;
+          document.getElementById('roboticWinRateValue').innerText = data.winRate + '%';
+          document.getElementById('roboticNamesInput').value = (data.names || []).join(',');
+        });
+    }
+
+    function adjustBotCount(delta) {
+      const input = document.getElementById('roboticCountInput');
+      let val = parseInt(input.value) || 0;
+      val = Math.max(1, Math.min(1000, val + delta));
+      input.value = val;
+      saveRoboticSettings();
+    }
+
+    function toggleRobotic() {
+      const enabled = document.getElementById('roboticEnabled').checked;
+      fetch('/api/admin/robotic-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('roboticStatus').innerText = enabled ? '✅ Robotic Bots Enabled' : '❌ Robotic Bots Disabled';
+        }
+      });
+    }
+
+    function saveRoboticSettings() {
+      const enabled = document.getElementById('roboticEnabled').checked;
+      const count = parseInt(document.getElementById('roboticCountInput').value) || 10;
+      const winRate = parseInt(document.getElementById('roboticWinRateSlider').value) || 0;
+      const names = document.getElementById('roboticNamesInput').value.trim();
+
+      fetch('/api/admin/robotic-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ enabled, count, winRate, names })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('roboticStatus').innerText = `✅ Saved! Bots: ${data.count}, WinRate: ${data.winRate}%`;
+        } else {
+          document.getElementById('roboticStatus').innerText = `❌ Error saving`;
+        }
+      });
+    }
+
+    function loadLiveBotCount() {
+      fetch('/api/admin/robotic-settings', { headers: { 'Authorization': adminCode } })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('liveBotCountInput').value = data.count;
+        });
+    }
+
+    function adjustBotCountLive(delta) {
+      const input = document.getElementById('liveBotCountInput');
+      let val = parseInt(input.value) || 0;
+      val = Math.max(1, Math.min(1000, val + delta));
+      input.value = val;
+      saveLiveBotCount();
+    }
+
+    function saveLiveBotCount() {
+      const count = parseInt(document.getElementById('liveBotCountInput').value) || 10;
+      fetch('/api/admin/robotic-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
+        body: JSON.stringify({ count })
+      }).then(res => res.json()).then(data => {
+        if (data.success) {
+          document.getElementById('liveBotCountStatus').innerText = `✅ Bot count set to ${data.count}`;
+        }
+      });
+    }
+
+    function logout() {
+      adminCode = "";
+      document.getElementById('adminCode').value = "";
+      document.getElementById('loginScreen').style.display = 'block';
+      document.getElementById('dashboard').style.display = 'none';
+      document.getElementById('topNav').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
