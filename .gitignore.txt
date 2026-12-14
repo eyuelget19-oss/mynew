@@ -1,4 +1,0 @@
-node_modules/
-.env
-bingo.db
-database.json
