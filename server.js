@@ -22,12 +22,12 @@ async function sendTelegramMessage(chatId, text, extra = {}) {
   catch (e) { console.error('Telegram Error:', e.message); }
 }
 
-// ==================== MONGODB SETUP ====================
+// ==================== MONGODB CONNECTION ====================
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('✅ Connected to MongoDB Atlas'))
   .catch(err => console.error('❌ MongoDB Connection Error:', err));
 
-// --- Schemas ---
+// ==================== MONGOOSE SCHEMAS ====================
 const userSchema = new mongoose.Schema({
   telegram_id: { type: String, unique: true, required: true },
   username: String,
@@ -63,7 +63,7 @@ const gameHistorySchema = new mongoose.Schema({
 const GameHistory = mongoose.model('GameHistory', gameHistorySchema);
 
 const gameSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
+  id: String,
   bet: Number,
   derash: Number,
   selected_cartelas: String,
@@ -73,11 +73,11 @@ const gameSchema = new mongoose.Schema({
 });
 const Game = mongoose.model('Game', gameSchema);
 
-const settingSchema = new mongoose.Schema({ key: { type: String, unique: true }, value: String });
+const settingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', settingSchema);
 
 const promoCodeSchema = new mongoose.Schema({
-  code: { type: String, unique: true },
+  code: String,
   amount: Number,
   max_uses: Number,
   uses: { type: Number, default: 0 }
@@ -93,63 +93,24 @@ const bonusSchema = new mongoose.Schema({
 const Bonus = mongoose.model('Bonus', bonusSchema);
 
 const bonusClaimSchema = new mongoose.Schema({
-  bonus_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Bonus' },
+  bonus_id: mongoose.Schema.Types.ObjectId,
   telegram_id: String,
   claimed_at: { type: Date, default: Date.now }
 });
-bonusClaimSchema.index({ bonus_id: 1, telegram_id: 1 }, { unique: true });
 const BonusClaim = mongoose.model('BonusClaim', bonusClaimSchema);
 
-// --- Initialize Default Settings ---
-async function initSettings() {
-  const defaults = {
-    max_cartela: '600',
-    countdown: '50',
-    invite_enabled: '0',
-    invite_referrer_bonus: '20',
-    invite_newuser_bonus: '10',
-    deposit_bonus_enabled: '0',
-    deposit_bonus_percent: '10',
-    deposit_bonus_duration: '3600',
-    telebirr_number: '0928361886',
-    telebirr_name: 'eyberu',
-    help_telegram: 'Lucky_bingos_officals',
-    robotic_enabled: '0',
-    robotic_count: '10',
-    robotic_winrate: '100',
-    robotic_names: 'Ghost1,Ghost2,Ghost3,Ghost4,Ghost5,Ghost6,Ghost7,Ghost8,Ghost9,Ghost10',
-    force_win: '0'
-  };
-  for (const [key, value] of Object.entries(defaults)) {
-    await Setting.updateOne({ key }, { $setOnInsert: { value } }, { upsert: true });
-  }
-  console.log('✅ Default settings initialized');
-}
-initSettings();
-
-// --- Helper Functions ---
+// ==================== HELPER FUNCTIONS ====================
 async function getSetting(key) {
   const row = await Setting.findOne({ key });
   return row ? row.value : null;
 }
+
 async function setSetting(key, value) {
   await Setting.updateOne({ key }, { value }, { upsert: true });
 }
 
-// Load initial settings into memory
-(async () => {
-  maxCartela = parseInt(await getSetting('max_cartela')) || 600;
-  countdownTimer = parseInt(await getSetting('countdown')) || 50;
-  forceWinMode = (await getSetting('force_win')) === '1';
-  roboticEnabled = (await getSetting('robotic_enabled')) === '1';
-  roboticCount = parseInt(await getSetting('robotic_count')) || 10;
-  roboticWinRate = parseInt(await getSetting('robotic_winrate')) || 100;
-  const namesStr = await getSetting('robotic_names');
-  roboticNames = namesStr ? namesStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-})();
-
-// ==================== ADMIN API ====================
-let ADMIN_SECRET_CODE = "admin123"; 
+// ==================== ADMIN AUTH ====================
+let ADMIN_SECRET_CODE = process.env.ADMIN_PASSWORD || "admin123"; 
 let AUTO_CALL_SPEED = 3000;
 let maxCartela = 600;
 let countdownTimer = 50;
@@ -160,9 +121,49 @@ let roboticCount = 10;
 let roboticWinRate = 100;
 let roboticNames = [];
 
+(async () => {
+  const max = await getSetting('max_cartela');
+  if (max) maxCartela = parseInt(max);
+  const cd = await getSetting('countdown');
+  if (cd) countdownTimer = parseInt(cd);
+  const fw = await getSetting('force_win');
+  if (fw) forceWinMode = fw === '1';
+  const re = await getSetting('robotic_enabled');
+  if (re) roboticEnabled = re === '1';
+  const rc = await getSetting('robotic_count');
+  if (rc) roboticCount = parseInt(rc) || 10;
+  const rw = await getSetting('robotic_winrate');
+  if (rw) roboticWinRate = parseInt(rw) || 100;
+  const rn = await getSetting('robotic_names');
+  if (rn) roboticNames = rn.split(',').map(s => s.trim()).filter(Boolean);
+
+  const defaults = {
+    max_cartela: '600', countdown: '50', invite_enabled: '0',
+    invite_referrer_bonus: '20', invite_newuser_bonus: '10',
+    deposit_bonus_enabled: '0', deposit_bonus_percent: '10',
+    deposit_bonus_duration: '3600', telebirr_number: '0928361886',
+    telebirr_name: 'eyberu', help_telegram: 'Lucky_bingos_officals',
+    robotic_enabled: '0', robotic_count: '10', robotic_winrate: '100',
+    robotic_names: 'Ghost1,Ghost2,Ghost3,Ghost4,Ghost5,Ghost6,Ghost7,Ghost8,Ghost9,Ghost10',
+    force_win: '0'
+  };
+  for (const [k, v] of Object.entries(defaults)) {
+    const exists = await getSetting(k);
+    if (exists === null) await setSetting(k, v);
+  }
+})();
+
+// 🆕 Login now requires username & password
 app.post('/api/admin/login', (req, res) => {
-  if (req.body.code === ADMIN_SECRET_CODE) res.json({ success: true });
-  else res.status(401).json({ success: false });
+  const { username, password } = req.body;
+  const expectedUsername = process.env.ADMIN_USERNAME || 'admin';
+  const expectedPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
+  if (username === expectedUsername && password === expectedPassword) {
+    res.json({ success: true, token: expectedPassword });
+  } else {
+    res.status(401).json({ success: false });
+  }
 });
 
 app.post('/api/admin/change-password', (req, res) => {
@@ -175,12 +176,18 @@ app.post('/api/admin/change-password', (req, res) => {
 
 app.get('/api/admin/settings', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const max_cartela = parseInt(await getSetting('max_cartela')) || 600;
-  const countdown = parseInt(await getSetting('countdown')) || 50;
-  const telebirr_number = await getSetting('telebirr_number') || '0928361886';
-  const telebirr_name = await getSetting('telebirr_name') || 'eyberu';
-  const help_telegram = await getSetting('help_telegram') || 'Lucky_bingos_officals';
-  res.json({ max_cartela, countdown, telebirr_number, telebirr_name, help_telegram });
+  const val1 = await getSetting('max_cartela');
+  const val2 = await getSetting('countdown');
+  const tn = await getSetting('telebirr_number');
+  const tname = await getSetting('telebirr_name');
+  const ht = await getSetting('help_telegram');
+  res.json({
+    max_cartela: parseInt(val1) || 600,
+    countdown: parseInt(val2) || 50,
+    telebirr_number: tn || '0928361886',
+    telebirr_name: tname || 'eyberu',
+    help_telegram: ht || 'Lucky_bingos_officals'
+  });
 });
 
 app.post('/api/admin/settings', async (req, res) => {
@@ -189,8 +196,8 @@ app.post('/api/admin/settings', async (req, res) => {
   if (max_cartela && ![600, 800, 1000].includes(max_cartela)) return res.status(400).json({ error: "Invalid max cartela" });
   if (countdown && ![50, 40, 25].includes(countdown)) return res.status(400).json({ error: "Invalid countdown" });
 
-  if (max_cartela) { await setSetting('max_cartela', max_cartela); maxCartela = max_cartela; io.emit('maxCartelaUpdate', { max: maxCartela }); }
-  if (countdown) { await setSetting('countdown', countdown); countdownTimer = countdown; }
+  if (max_cartela) { await setSetting('max_cartela', String(max_cartela)); maxCartela = max_cartela; io.emit('maxCartelaUpdate', { max: maxCartela }); }
+  if (countdown) { await setSetting('countdown', String(countdown)); countdownTimer = countdown; }
   if (telebirr_number) await setSetting('telebirr_number', telebirr_number);
   if (telebirr_name) await setSetting('telebirr_name', telebirr_name);
   if (help_telegram) await setSetting('help_telegram', help_telegram);
@@ -204,25 +211,25 @@ app.post('/api/admin/settings', async (req, res) => {
 });
 
 app.get('/api/payment-settings', async (req, res) => {
-  const number = await getSetting('telebirr_number') || '0928361886';
-  const name = await getSetting('telebirr_name') || 'eyberu';
-  res.json({ number, name });
+  const num = await getSetting('telebirr_number');
+  const name = await getSetting('telebirr_name');
+  res.json({ number: num || '0928361886', name: name || 'eyberu' });
 });
 
 app.get('/api/admin/deposit-bonus', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const enabled = (await getSetting('deposit_bonus_enabled')) === '1';
-  const percent = parseInt(await getSetting('deposit_bonus_percent')) || 10;
-  const duration = parseInt(await getSetting('deposit_bonus_duration')) || 3600;
-  res.json({ enabled, percent, duration });
+  const e = await getSetting('deposit_bonus_enabled');
+  const p = await getSetting('deposit_bonus_percent');
+  const d = await getSetting('deposit_bonus_duration');
+  res.json({ enabled: e === '1', percent: parseInt(p) || 10, duration: parseInt(d) || 3600 });
 });
 
 app.post('/api/admin/deposit-bonus', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { enabled, percent, duration } = req.body;
   if (enabled !== undefined) await setSetting('deposit_bonus_enabled', enabled ? '1' : '0');
-  if (percent) await setSetting('deposit_bonus_percent', percent);
-  if (duration) await setSetting('deposit_bonus_duration', duration);
+  if (percent) await setSetting('deposit_bonus_percent', String(percent));
+  if (duration) await setSetting('deposit_bonus_duration', String(duration));
   res.json({ success: true });
 });
 
@@ -241,18 +248,25 @@ app.delete('/api/admin/clear-game-history', async (req, res) => {
 
 app.get('/api/admin/data', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const users = await User.find({}).sort({ created_at: -1 });
-  const txs = await Transaction.find({}).sort({ created_at: -1 }).populate('telegram_id', 'username phone');
-  
+  const users = await User.find().sort({ created_at: -1 }).lean();
+  const txs = await Transaction.find().sort({ created_at: -1 }).lean();
+  const games = await Game.find().sort({ created_at: -1 }).limit(50).lean();
+
+  for (const t of txs) {
+    const u = users.find(x => x.telegram_id === t.telegram_id);
+    t.user_name = u ? u.username : null;
+    t.user_phone = u ? u.phone : null;
+  }
+
   const pendingDeposits = txs.filter(t => t.type === 'deposit' && t.status === 'pending');
   const pendingWithdraws = txs.filter(t => t.type === 'withdraw' && t.status === 'pending');
   const depHistory = txs.filter(t => t.type === 'deposit' && t.status !== 'pending');
   const witHistory = txs.filter(t => t.type === 'withdraw' && t.status !== 'pending');
-  
+
   let totalDeposit = 0; let totalWithdraw = 0;
   depHistory.filter(t => t.status === 'approved').forEach(t => totalDeposit += t.amount);
   witHistory.filter(t => t.status === 'approved').forEach(t => totalWithdraw += t.amount);
-  
+
   const now = new Date();
   const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -276,12 +290,8 @@ app.get('/api/admin/data', async (req, res) => {
   });
 
   res.json({
-    users,
-    pendingDeposits,
-    pendingWithdraws,
-    depHistory,
-    witHistory,
-    games: await Game.find({}).sort({ created_at: -1 }).limit(50),
+    users: users || [],
+    pendingDeposits, pendingWithdraws, depHistory, witHistory, games,
     totalBotUsers: users.length,
     activePlayers: game.taken ? game.taken.size : 0,
     cardsTaken: game.taken ? game.taken.size : 0,
@@ -305,13 +315,14 @@ app.post('/api/admin/notify-new-tx', (req, res) => {
 app.post('/api/admin/process-transaction', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { txId, telegram_id, type, amount, action } = req.body;
-  
+
   if (action === 'approve') {
     await Transaction.findByIdAndUpdate(txId, { status: 'approved' });
     if (type === 'deposit') {
-      const enabled = (await getSetting('deposit_bonus_enabled')) === '1';
-      if (enabled) {
-        const percent = parseInt(await getSetting('deposit_bonus_percent')) || 10;
+      const enabled = await getSetting('deposit_bonus_enabled');
+      if (enabled === '1') {
+        const percentStr = await getSetting('deposit_bonus_percent');
+        const percent = parseInt(percentStr) || 10;
         const bonusAmount = (amount * percent) / 100;
         const totalAdd = amount + bonusAmount;
         await User.updateOne({ telegram_id }, { $inc: { playWallet: totalAdd } });
@@ -364,27 +375,26 @@ app.get('/api/admin/player-cards/:uid', (req, res) => {
 app.get('/api/admin/user-details/:id', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const uid = req.params.id;
-  const user = await User.findOne({ telegram_id: uid });
+  const user = await User.findOne({ telegram_id: uid }).lean();
   if (!user) return res.status(404).json({ error: "Not found" });
-  
-  const referrals = await User.find({ referred_by: uid }).select('telegram_id username playWallet');
-  const wins = await GameHistory.countDocuments({ telegram_id: uid, status: 'win' });
-  
+  const referrals = await User.find({ referred_by: uid }).select('telegram_id username playWallet').lean();
+  const winRow = await GameHistory.countDocuments({ telegram_id: uid, status: 'win' });
+
   let refName = null; let refPhone = null;
   if (user.referred_by) {
-    const ref = await User.findOne({ telegram_id: user.referred_by });
+    const ref = await User.findOne({ telegram_id: user.referred_by }).select('username phone').lean();
     if (ref) { refName = ref.username; refPhone = ref.phone; }
   }
 
-  res.json({ 
-    ...user.toObject(), 
-    totalWins: wins, 
-    referred_by: user.referred_by, 
-    referrer_username: refName, 
-    referrer_phone: refPhone, 
-    totalInvited: referrals.length, 
-    totalBonusGained: 0, 
-    referrals: referrals 
+  res.json({
+    ...user,
+    totalWins: winRow || 0,
+    referred_by: user.referred_by,
+    referrer_username: refName,
+    referrer_phone: refPhone,
+    totalInvited: referrals.length,
+    totalBonusGained: 0,
+    referrals: referrals || []
   });
 });
 
@@ -428,20 +438,17 @@ app.post('/api/admin/give-bonus', async (req, res) => {
   if (result.modifiedCount > 0) {
     sendTelegramMessage(telegram_id, `🎁 ከአስተዳዳሪው ${amount} Birr ቦነስ አግኝተዋል!`);
     res.json({ success: true });
-  } else {
-    res.json({ success: false });
-  }
+  } else res.json({ success: false });
 });
 
 app.post('/api/admin/send-bonus', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { amount, message, duration } = req.body;
   const expires_at = new Date(Date.now() + duration * 1000);
-  
   const bonus = await Bonus.create({ amount, message, expires_at });
-  io.emit('newBonus', { id: bonus._id, amount, message });
-  
-  const users = await User.find({});
+  io.emit('newBonus', { id: bonus._id.toString(), amount, message });
+
+  const users = await User.find().select('telegram_id').lean();
   users.forEach(u => {
     sendTelegramMessage(u.telegram_id, `🎁 *አዲስ ቦነስ!*\n\n${message}\n\n+${amount} Birr ለማግኘት ጨዋታውን ይክፈቱ!`, {
       reply_markup: { inline_keyboard: [[{ text: '🎁 Claim Bonus', callback_data: `claim_${bonus._id}` }]] }
@@ -454,42 +461,46 @@ app.post('/api/admin/promo', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { code, amount, max_uses } = req.body;
   try {
-    await PromoCode.create({ code: code.toUpperCase(), amount, max_uses });
+    await PromoCode.create({ code: code.toUpperCase(), amount, max_uses, uses: 0 });
     io.emit('broadcast-message', { message: `🎁 አዲስ ፕሮሞ ኮድ! ${code.toUpperCase()} ተጠቅመው ${amount} Birr ያግኙ!` });
     res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: "Promo exists" });
-  }
+  } catch (e) { res.status(500).json({ error: "Promo exists" }); }
 });
 
 app.get('/api/admin/invite-bonus', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const enabled = (await getSetting('invite_enabled')) === '1';
-  const referrerBonus = parseInt(await getSetting('invite_referrer_bonus')) || 20;
-  const newUserBonus = parseInt(await getSetting('invite_newuser_bonus')) || 10;
-  res.json({ enabled, referrerBonus, newUserBonus });
+  const e = await getSetting('invite_enabled');
+  const r = await getSetting('invite_referrer_bonus');
+  const n = await getSetting('invite_newuser_bonus');
+  res.json({ enabled: e === '1', referrerBonus: parseInt(r) || 20, newUserBonus: parseInt(n) || 10 });
 });
 
 app.post('/api/admin/invite-bonus', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { enabled, referrerBonus, newUserBonus } = req.body;
   if (enabled !== undefined) await setSetting('invite_enabled', enabled ? '1' : '0');
-  if (referrerBonus) await setSetting('invite_referrer_bonus', referrerBonus);
-  if (newUserBonus) await setSetting('invite_newuser_bonus', newUserBonus);
+  if (referrerBonus) await setSetting('invite_referrer_bonus', String(referrerBonus));
+  if (newUserBonus) await setSetting('invite_newuser_bonus', String(newUserBonus));
   res.json({ success: true });
 });
 
 app.get('/api/admin/leaderboard', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const rows = await User.aggregate([
+  const agg = await User.aggregate([
     { $match: { referred_by: { $ne: null } } },
     { $group: { _id: "$referred_by", count: { $sum: 1 } } },
     { $sort: { count: -1 } }
   ]);
   const result = [];
-  for (const r of rows) {
-    const u = await User.findOne({ telegram_id: r._id });
-    result.push({ telegram_id: r._id, username: u ? u.username : 'Unknown', phone: u ? u.phone : 'N/A', referral_count: r.count, bonus_gained: r.count * 20 });
+  for (const r of agg) {
+    const u = await User.findOne({ telegram_id: r._id }).select('username phone').lean();
+    result.push({
+      telegram_id: r._id,
+      username: u ? u.username : 'Unknown',
+      phone: u ? u.phone : 'N/A',
+      referral_count: r.count,
+      bonus_gained: r.count * 20
+    });
   }
   res.json(result);
 });
@@ -509,7 +520,7 @@ app.get('/api/admin/current-ball', (req, res) => {
 app.post('/api/admin/game-control', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { action } = req.body;
-  
+
   if (action === 'start') {
     if (game.timer) { clearInterval(game.timer); game.timer = null; }
     game = createGame();
@@ -530,7 +541,6 @@ app.post('/api/admin/game-control', (req, res) => {
   else { res.json({ success: false }); }
 });
 
-// ==================== MANUAL CALL + FORCE WIN + ROBOTIC API ====================
 app.post('/api/admin/manual-call', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { ball } = req.body;
@@ -546,7 +556,6 @@ app.post('/api/admin/manual-call', (req, res) => {
   if (!ranges[letter] || num < ranges[letter][0] || num > ranges[letter][1]) {
     return res.status(400).json({ error: `Invalid number for ${letter} column` });
   }
-
   if (game.phase !== 'playing') return res.status(400).json({ error: "Game not in playing phase" });
 
   const key = `${letter}-${num}`;
@@ -594,7 +603,6 @@ app.post('/api/admin/robotic-settings', async (req, res) => {
   }
 
   if (roboticEnabled) spawnRoboticBots();
-
   res.json({ success: true, enabled: roboticEnabled, count: roboticCount, winRate: roboticWinRate, names: roboticNames });
 });
 
@@ -618,12 +626,8 @@ function createGame() {
 
 function updateDerash() {
   let totalCartelas = 0;
-  game.players.forEach(p => {
-    if (p.cartelas.length > 0) totalCartelas += p.cartelas.length;
-  });
-  if (game.roboticBots) {
-    totalCartelas += game.roboticBots.length;
-  }
+  game.players.forEach(p => { if (p.cartelas.length > 0) totalCartelas += p.cartelas.length; });
+  if (game.roboticBots) totalCartelas += game.roboticBots.length;
   game.derash = totalCartelas * 8;
 }
 
@@ -637,7 +641,6 @@ function spawnRoboticBots() {
   for (let i = 1; i <= maxCartela; i++) {
     if (!game.taken.has(i)) availableCartelas.push(i);
   }
-
   const botCount = Math.min(roboticCount, availableCartelas.length);
   if (botCount === 0) return;
 
@@ -654,16 +657,11 @@ function spawnRoboticBots() {
     const timer = setTimeout(() => {
       if (game.phase !== 'lobby') return;
       const avail = [];
-      for (let c = 1; c <= maxCartela; c++) {
-        if (!game.taken.has(c)) avail.push(c);
-      }
+      for (let c = 1; c <= maxCartela; c++) { if (!game.taken.has(c)) avail.push(c); }
       if (avail.length === 0) return;
       const cartelaId = avail[Math.floor(Math.random() * avail.length)];
       game.taken.set(cartelaId, botId);
-      game.roboticBots.push({
-        id: botId, name: botName, cartelaId: cartelaId,
-        card: { id: cartelaId, grid: generateCard(), color: getRandomColor() }
-      });
+      game.roboticBots.push({ id: botId, name: botName, cartelaId, card: { id: cartelaId, grid: generateCard(), color: getRandomColor() } });
       updateDerash();
       io.emit('gameUpdate', getPublicGame());
     }, delay);
@@ -697,8 +695,7 @@ function generateCard() {
     O: Array.from({length: 15}, (_, i) => i + 61)
   };
   for (let c = 0; c < 5; c++) {
-    const letter = letterOrder[c];
-    const nums = colNums[letter];
+    const nums = colNums[letterOrder[c]];
     for (let i = nums.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [nums[i], nums[j]] = [nums[j], nums[i]];
@@ -708,8 +705,7 @@ function generateCard() {
     const row = [];
     for (let c = 0; c < 5; c++) {
       const letter = letterOrder[c];
-      const num = colNums[letter][r];
-      row.push({ l: letter, n: num, free: (r === 2 && c === 2) });
+      row.push({ l: letter, n: colNums[letter][r], free: (r === 2 && c === 2) });
     }
     grid.push(row);
   }
@@ -774,9 +770,7 @@ function checkBingo() {
   }
   game.players.forEach((p, uid) => {
     if (p.cartelas.length === 0) return;
-    p.cards.forEach(card => {
-      if (isBingo(card.grid)) winners.push({ uid, name: p.name, cid: card.id, grid: card.grid });
-    });
+    p.cards.forEach(card => { if (isBingo(card.grid)) winners.push({ uid, name: p.name, cid: card.id, grid: card.grid }); });
   });
   if (game.roboticBots && game.roboticBots.length > 0) {
     game.roboticBots.forEach(bot => {
@@ -788,30 +782,28 @@ function checkBingo() {
 
 function isBingo(grid) {
   for (let r = 0; r < 5; r++) {
-    let rowComplete = true;
+    let ok = true;
     for (let c = 0; c < 5; c++) {
       const cell = grid[r][c];
-      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { rowComplete = false; break; }
+      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { ok = false; break; }
     }
-    if (rowComplete) return true;
+    if (ok) return true;
   }
   for (let c = 0; c < 5; c++) {
-    let colComplete = true;
+    let ok = true;
     for (let r = 0; r < 5; r++) {
       const cell = grid[r][c];
-      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { colComplete = false; break; }
+      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { ok = false; break; }
     }
-    if (colComplete) return true;
+    if (ok) return true;
   }
-  let diag1 = true, diag2 = true;
+  let d1 = true, d2 = true;
   for (let i = 0; i < 5; i++) {
-    const cell1 = grid[i][i];
-    const cell2 = grid[i][4 - i];
-    if (!cell1.free && !game.calledSet.has(`${cell1.l}-${cell1.n}`)) diag1 = false;
-    if (!cell2.free && !game.calledSet.has(`${cell2.l}-${cell2.n}`)) diag2 = false;
+    const c1 = grid[i][i], c2 = grid[i][4 - i];
+    if (!c1.free && !game.calledSet.has(`${c1.l}-${c1.n}`)) d1 = false;
+    if (!c2.free && !game.calledSet.has(`${c2.l}-${c2.n}`)) d2 = false;
   }
-  if (diag1 || diag2) return true;
-  return false;
+  return d1 || d2;
 }
 
 async function endGame(winners) {
@@ -827,7 +819,8 @@ async function endGame(winners) {
     await Game.create({
       id: game.id, bet: CONFIG.BET, derash: game.derash,
       selected_cartelas: Array.from(game.taken.keys()).join(','),
-      winner_cartelas: String(winner.cid), winner_name: winner.name
+      winner_cartelas: String(winner.cid),
+      winner_name: winner.name
     });
 
     const historyDocs = [];
@@ -856,67 +849,68 @@ async function endGame(winners) {
     io.emit('gameUpdate', getPublicGame());
     startLobbyTimer();
     spawnRoboticBots();
-    io.emit('forceRefresh'); 
+    io.emit('forceRefresh');
   }, CONFIG.RESET_DELAY);
 }
 
+// ==================== SOCKET.IO ====================
 io.on('connection', (socket) => {
   socket.on('join', async ({ userId, name, username }) => {
     socket.userId = userId; socket.name = name;
-    let user = await User.findOne({ telegram_id: userId });
-    
-    if (!user) {
-      const inviteEnabled = (await getSetting('invite_enabled')) === '1';
-      const newBonus = inviteEnabled ? (parseInt(await getSetting('invite_newuser_bonus')) || 10) : 10;
-      user = await User.create({ telegram_id: userId, username, playWallet: newBonus });
-      socket.emit('init', { userId, game: getPublicGame(), myCartelas: [] });
-      socket.emit('maxCartelaUpdate', { max: maxCartela });
-      socket.emit('userData', { winWallet: 0, playWallet: newBonus, phone: 'Not set', gamesWon: 0, totalInvite: 0, totalEarning: 0 });
+    let row = await User.findOne({ telegram_id: userId });
+    if (!row) {
+      const invEnabled = await getSetting('invite_enabled');
+      if (invEnabled === '1') {
+        const refBonus = await getSetting('invite_referrer_bonus');
+        const newBonus = await getSetting('invite_newuser_bonus');
+        await User.create({ telegram_id: userId, username, playWallet: parseInt(newBonus) || 10 });
+        socket.emit('init', { userId, game: getPublicGame(), myCartelas: [] });
+        socket.emit('maxCartelaUpdate', { max: maxCartela });
+        socket.emit('userData', { winWallet: 0, playWallet: parseInt(newBonus) || 10, phone: 'Not set', gamesWon: 0, totalInvite: 0, totalEarning: 0 });
+      } else {
+        await User.create({ telegram_id: userId, username, playWallet: 10 });
+        socket.emit('init', { userId, game: getPublicGame(), myCartelas: [] });
+        socket.emit('maxCartelaUpdate', { max: maxCartela });
+        socket.emit('userData', { winWallet: 0, playWallet: 10, phone: 'Not set', gamesWon: 0, totalInvite: 0, totalEarning: 0 });
+      }
     } else {
-      if (user.is_active === 0) {
+      if (row.is_active === 0) {
         socket.emit('error', '⚠️ Your account has been deactivated. Please contact support.');
         return;
       }
+      const history = await GameHistory.find({ telegram_id: userId }).sort({ date: -1 }).limit(20).lean();
+      const transactions = await Transaction.find({ telegram_id: userId }).sort({ created_at: -1 }).limit(20).lean();
+      socket.emit('historyData', { gameHistory: history || [], walletHistory: transactions || [] });
 
-      const history = await GameHistory.find({ telegram_id: userId }).sort({ date: -1 }).limit(20);
-      const transactions = await Transaction.find({ telegram_id: userId }).sort({ created_at: -1 }).limit(20);
-      socket.emit('historyData', { gameHistory: history, walletHistory: transactions });
-
-      const prevGames = await Game.find({}).sort({ created_at: -1 }).limit(4);
+      const prevGames = await Game.find().sort({ created_at: -1 }).limit(4).select('winner_cartelas').lean();
       const prevWinners = prevGames.map(g => g.winner_cartelas).filter(Boolean);
       socket.emit('prevWinnersData', prevWinners);
 
       if (game.phase === 'lobby' && !game.players.has(userId)) game.players.set(userId, { name, cartelas: [], cards: [] });
       socket.emit('init', { userId, game: getPublicGame(), myCartelas: getPlayerCartelas(userId) });
       socket.emit('maxCartelaUpdate', { max: maxCartela });
-      
       const p = game.players.get(userId);
       if (p && p.cards && p.cards.length > 0) socket.emit('myCards', p.cards);
-      
-      if (game.phase === 'lobby' && !game.timer) {
-        startLobbyTimer();
-        spawnRoboticBots();
-      }
+      if (game.phase === 'lobby' && !game.timer) { startLobbyTimer(); spawnRoboticBots(); }
     }
   });
 
   socket.on('getUserData', async (uid) => {
     const row = await User.findOne({ telegram_id: uid });
     if (row) {
-      const wins = await GameHistory.countDocuments({ telegram_id: uid, status: 'win' });
-      socket.emit('userData', { 
-        winWallet: Math.max(0, row.winWallet), 
-        playWallet: Math.max(0, row.playWallet), 
+      const w = await GameHistory.countDocuments({ telegram_id: uid, status: 'win' });
+      socket.emit('userData', {
+        winWallet: Math.max(0, row.winWallet), playWallet: Math.max(0, row.playWallet),
         phone: row.phone, username: row.username,
-        gamesWon: wins, totalInvite: 0, totalEarning: 0
+        gamesWon: w || 0, totalInvite: 0, totalEarning: 0
       });
     }
   });
 
   socket.on('getHistory', async (uid) => {
-    const history = await GameHistory.find({ telegram_id: uid }).sort({ date: -1 }).limit(20);
-    const transactions = await Transaction.find({ telegram_id: uid }).sort({ created_at: -1 }).limit(20);
-    socket.emit('historyData', { gameHistory: history, walletHistory: transactions });
+    const history = await GameHistory.find({ telegram_id: uid }).sort({ date: -1 }).limit(20).lean();
+    const transactions = await Transaction.find({ telegram_id: uid }).sort({ created_at: -1 }).limit(20).lean();
+    socket.emit('historyData', { gameHistory: history || [], walletHistory: transactions || [] });
   });
 
   socket.on('clearUserHistory', async (uid) => {
@@ -953,47 +947,42 @@ io.on('connection', (socket) => {
     const promo = await PromoCode.findOne({ code: code.toUpperCase(), $expr: { $lt: ["$uses", "$max_uses"] } });
     if (!promo) return socket.emit('error', '❌ የተሳሳተ ወይም ያለፈበት ፕሮሞ ኮድ!');
     await User.updateOne({ telegram_id: userId }, { $inc: { playWallet: promo.amount } });
-    await PromoCode.updateOne({ _id: promo._id }, { $inc: { uses: 1 } });
+    await PromoCode.updateOne({ code: promo.code }, { $inc: { uses: 1 } });
     socket.emit('promoSuccess', `🎉 የ ${promo.amount} Birr ፕሮሞ ኮድ በተሳካ ሁኔታ ተጠቅመዋል!`);
     socket.emit('getUserData', userId);
   });
 
   socket.on('getActiveBonus', async () => {
-    const bonus = await Bonus.findOne({ expires_at: { $gt: new Date() } }).sort({ created_at: -1 });
+    const bonus = await Bonus.findOne({ expires_at: { $gt: new Date() } }).sort({ created_at: -1 }).lean();
+    if (bonus) bonus.id = bonus._id.toString();
     socket.emit('activeBonus', bonus || null);
   });
 
   socket.on('claimBonus', async ({ userId, bonusId }) => {
     const bonus = await Bonus.findOne({ _id: bonusId, expires_at: { $gt: new Date() } });
     if (!bonus) return socket.emit('error', '⚠️ ቦነሱ አልተገኘም ወይም ጊዜው አልፏል!');
-    
     try {
       await BonusClaim.create({ bonus_id: bonusId, telegram_id: userId });
       await User.updateOne({ telegram_id: userId }, { $inc: { playWallet: bonus.amount } });
       socket.emit('bonusClaimed', `✅ የ ${bonus.amount} Birr ቦነስ በተሳካ ሁኔታ ተቀብለዋል!`);
       socket.emit('getUserData', userId);
-    } catch (err) {
+    } catch (e) {
       socket.emit('error', '⚠️ ይህን ቦነስ አስቀድመው ተቀብለዋል!');
     }
   });
 
-  // 🆕 INSTANT CARTELA RESERVATION (MongoDB Version)
   socket.on('pickCartela', async (id) => {
     const userId = socket.userId;
     if ((game.phase !== 'lobby' && game.phase !== 'stopped') || !game.players.has(userId)) return;
     const p = game.players.get(userId);
-    
-    // Deselect (Refund)
+
     if (game.taken.get(id) === userId) {
       game.taken.delete(id);
       p.cartelas = p.cartelas.filter(c => c !== id);
       p.cards = p.cards.filter(c => c.id !== id);
-      
       const walletType = game.cartelaWallet.get(id) || 'play';
       const col = walletType === 'win' ? 'winWallet' : 'playWallet';
-      
       await User.updateOne({ telegram_id: userId }, { $inc: { [col]: CONFIG.BET } });
-      
       game.cartelaWallet.delete(id);
       updateDerash();
       io.emit('gameUpdate', getPublicGame());
@@ -1004,78 +993,58 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Instant block if taken
-    if (game.taken.has(id)) {
-      return socket.emit('error', 'ይህ ካርቴላ ተይዟል!');
-    }
+    if (game.taken.has(id)) return socket.emit('error', 'ይህ ካርቴላ ተይዟል!');
 
-    // Instant Reserve
     game.taken.set(id, userId);
     p.cartelas.push(id);
-    p.cards.push({ id: id, grid: generateCard(), color: getRandomColor() });
-    game.cartelaWallet.set(id, 'play'); 
-    
+    p.cards.push({ id, grid: generateCard(), color: getRandomColor() });
+    game.cartelaWallet.set(id, 'play');
     updateDerash();
     io.emit('gameUpdate', getPublicGame());
     socket.emit('myCartelasUpdate', p.cartelas);
     socket.emit('myCards', p.cards);
     io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
 
-    // Background DB Logic
     try {
-      const user = await User.findOne({ telegram_id: userId });
-      if (!user || user.is_active === 0) throw new Error('deactivated');
-      
-      const playWallet = user.playWallet || 0;
-      const winWallet = user.winWallet || 0;
+      const row = await User.findOne({ telegram_id: userId });
+      if (row && row.is_active === 0) {
+        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
+        updateDerash(); io.emit('gameUpdate', getPublicGame());
+        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
+        return socket.emit('error', '⚠️ Your account is deactivated.');
+      }
+      const playWallet = row ? row.playWallet : 0;
+      const winWallet = row ? row.winWallet : 0;
+      const permit = row ? row.permit : 0;
       const isAdmin = (userId === ADMIN_ID);
 
-      if ((playWallet + winWallet) < CONFIG.BET && !isAdmin && !user.permit) throw new Error('insufficient');
-      
-      let maxAllowed = (isAdmin || user.permit) ? 9999 : Math.floor((playWallet + winWallet) / 10);
-      if (p.cartelas.length > maxAllowed) throw new Error('max_limit');
-
-      let deductFromPlay = 0;
-      let deductFromWin = 0;
-      let walletType = 'play';
-      
-      if (playWallet >= CONFIG.BET) {
-        deductFromPlay = CONFIG.BET;
-        deductFromWin = 0;
-        walletType = 'play';
-      } else {
-        deductFromPlay = playWallet;
-        deductFromWin = CONFIG.BET - playWallet;
-        walletType = 'win';
+      if ((playWallet + winWallet) < CONFIG.BET && !isAdmin && !permit) {
+        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
+        updateDerash(); io.emit('gameUpdate', getPublicGame());
+        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
+        return socket.emit('error', '⚠️ Insufficient Fund Please 🙏 Deposit ያድርጉ!');
       }
 
-      // Atomic Update (Transaction Lock alternative for MongoDB)
-      const result = await User.updateOne(
-        { telegram_id: userId, $expr: { $gte: [{ $add: ["$playWallet", "$winWallet"] }, CONFIG.BET] } },
-        { $inc: { playWallet: -deductFromPlay, winWallet: -deductFromWin } }
-      );
+      const maxAllowed = (isAdmin || permit) ? 9999 : Math.floor((playWallet + winWallet) / 10);
+      if (p.cartelas.length > maxAllowed) {
+        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
+        updateDerash(); io.emit('gameUpdate', getPublicGame());
+        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
+        return socket.emit('error', `⚠️ ቢበዛ ${maxAllowed} ካርቴላ ብቻ መምረጥ ይችላሉ!`);
+      }
 
-      if (result.modifiedCount === 0) throw new Error('tx_failed');
+      const deductFromPlay = playWallet >= CONFIG.BET ? CONFIG.BET : playWallet;
+      const deductFromWin = playWallet >= CONFIG.BET ? 0 : (CONFIG.BET - playWallet);
+      const walletType = playWallet >= CONFIG.BET ? 'play' : 'win';
 
+      await User.updateOne({ telegram_id: userId }, { $inc: { playWallet: -deductFromPlay, winWallet: -deductFromWin } });
       game.cartelaWallet.set(id, walletType);
       socket.emit('getUserData', userId);
-
     } catch (err) {
-      // Rollback reservation
-      game.taken.delete(id);
-      p.cartelas = p.cartelas.filter(c => c !== id);
-      p.cards = p.cards.filter(c => c.id !== id);
-      game.cartelaWallet.delete(id);
-      updateDerash();
-      io.emit('gameUpdate', getPublicGame());
-      socket.emit('myCartelasUpdate', p.cartelas);
-      socket.emit('myCards', p.cards);
-      io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
-      
-      if (err.message === 'deactivated') socket.emit('error', '⚠️ Your account is deactivated.');
-      else if (err.message === 'insufficient') socket.emit('error', '⚠️ Insufficient Fund Please 🙏 Deposit ያድርጉ!');
-      else if (err.message === 'max_limit') socket.emit('error', `⚠️ ቢበዛ ${maxAllowed} ካርቴላ ብቻ መምረጥ ይችላሉ!`);
-      else socket.emit('error', '⚠️ Transaction failed. Please try again.');
+      game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
+      updateDerash(); io.emit('gameUpdate', getPublicGame());
+      socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
+      socket.emit('error', '⚠️ Transaction failed.');
     }
   });
 });

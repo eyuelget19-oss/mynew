@@ -100,7 +100,6 @@
     .tab-content.active { display: block; opacity: 1; transform: translateY(0); }
     .hidden { display: none !important; }
     
-    /* 🆕 GRID PLAYER CARDS (like image) */
     .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
     .player-card-grid { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; position: relative; transition: 0.2s; }
     .player-card-grid:hover { border-color: #3b82f6; transform: translateY(-2px); }
@@ -124,7 +123,6 @@
     .player-card-grid .p-username-link { color: #8b5cf6; cursor: pointer; text-decoration: underline; font-weight: bold; }
     .player-card-grid .p-username-link:hover { color: #a78bfa; }
 
-    /* 🆕 COMPACT LIVE PLAYER CARDS */
     .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
     .live-card { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; position: relative; }
     .live-card.real { border-color: #059669; }
@@ -204,7 +202,8 @@
 
   <div id="loginScreen">
     <h2>🛡️ Admin Login</h2>
-    <input type="password" id="adminCode" placeholder="Enter Secret Code">
+    <input type="text" id="adminUsername" placeholder="Username" style="margin-bottom: 10px;">
+    <input type="password" id="adminCode" placeholder="Password">
     <button onclick="login()">Login</button>
   </div>
 
@@ -921,21 +920,32 @@
       if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); }
     }
 
+    // 🆕 Updated Login with username & password
     function login() {
-      adminCode = document.getElementById('adminCode').value;
-      if (!adminCode) return alert("እባክዎ ኮዱን ያስገቡ!");
+      const username = document.getElementById('adminUsername').value;
+      const password = document.getElementById('adminCode').value;
+      
+      if (!username || !password) return alert("እባክዎ ዩዘርኔም እና ፓስወርድ ያስገቡ!");
 
-      fetch('/api/admin/data', { headers: { 'Authorization': adminCode } })
-        .then(res => {
-          if (res.ok) {
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('dashboard').classList.remove('hidden');
-            document.getElementById('dashboard').style.display = 'flex';
-            document.getElementById('topNav').style.display = 'flex';
-            loadData();
-            fetchGameStatus();
-          } else { alert("❌ የተሳሳተ ኮድ!"); }
-        }).catch(() => alert("❌ ግንኙነት አልተሳካም።"));
+      fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          adminCode = data.token;
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('dashboard').classList.remove('hidden');
+          document.getElementById('dashboard').style.display = 'flex';
+          document.getElementById('topNav').style.display = 'flex';
+          loadData();
+          fetchGameStatus();
+        } else {
+          alert("❌ የተሳሳተ ዩዘርኔም ወይም ፓስወርድ!");
+        }
+      }).catch(() => alert("❌ ግንኙነት አልተሳካም።"));
     }
 
     function loadData() {
@@ -1001,8 +1011,8 @@
                 <td style="text-transform:capitalize;">${t.type}</td>
                 <td style="color:#fbbf24;">${t.status}</td>
                 <td>
-                  <button class="btn btn-approve" onclick="processTx(${t.id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx(${t.id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
+                  <button class="btn btn-approve" onclick="processTx(${t._id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx(${t._id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
                 </td>
               </tr>`;
             });
@@ -1022,8 +1032,8 @@
                 <td style="text-transform:capitalize;">${t.type}</td>
                 <td style="color:#fbbf24;">${t.status}</td>
                 <td>
-                  <button class="btn btn-approve" onclick="processTx(${t.id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx(${t.id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
+                  <button class="btn btn-approve" onclick="processTx(${t._id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx(${t._id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
                 </td>
               </tr>`;
             });
@@ -1130,7 +1140,6 @@
       });
     }
 
-    // 🆕 GRID LIVE PLAYERS (like image)
     function loadActivePlayersTab() {
       fetch('/api/admin/active-players', { headers: { 'Authorization': adminCode } })
       .then(r => r.json())
@@ -1367,7 +1376,6 @@
         });
     }
 
-    // 🆕 GRID PLAYERS LIST (like image)
     function renderPlayersList(users) {
       const uBody = document.getElementById('usersListContainer'); uBody.innerHTML = '';
       if (users.length === 0) {
@@ -1921,6 +1929,7 @@
 
     function logout() {
       adminCode = "";
+      document.getElementById('adminUsername').value = "";
       document.getElementById('adminCode').value = "";
       document.getElementById('loginScreen').style.display = 'block';
       document.getElementById('dashboard').style.display = 'none';
