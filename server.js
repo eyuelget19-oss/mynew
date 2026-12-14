@@ -7,8 +7,9 @@ const mongoose = require('mongoose');
 const axios = require('axios');
 
 const app = express();
+app.use(require('cors')());
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, cors: { origin: "*" });
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
@@ -1051,3 +1052,4 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => console.log(`🌐 Server running on http://0.0.0.0:${PORT}`));
+require('./bot');
