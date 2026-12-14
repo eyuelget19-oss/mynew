@@ -4,7 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard - Lucky Bingo</title>
-  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://websson.cloud"></script>
+<script>
+  const BACKEND_URL = "https://websson.cloud";
+  const _origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.startsWith('/api')) url = BACKEND_URL + url;
+    return _origFetch.call(this, url, opts);
+  };
+  const _origIo = window.io;
+  window.io = function(url, opts) {
+    if (!url || typeof url === 'object') return _origIo(BACKEND_URL, url || opts);
+    return _origIo(url, opts);
+  };
+</script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0f172a; color: #fff; display: flex; min-height: 100vh; overflow-x: hidden; }
@@ -219,10 +233,16 @@
         <button class="tab-btn" onclick="showTab('playersTab', event)">👥 Members/Player</button>
         <button class="tab-btn" onclick="showTab('activePlayersTab', event)">🟢 Live/Active Player</button>
         <button class="tab-btn" onclick="showTab('liveCartelasTab', event)">🎴 Live Cartelas</button>
-        <button class="tab-btn" onclick="showTab('pendingTab', event)">
-          ⏳ Transaction
-          <span id="transactionsBadge" class="notif-badge">0</span>
+        
+        <button class="tab-btn" onclick="showTab('depositsTab', event)">
+          💰 Deposits
+          <span id="depositsBadge" class="notif-badge">0</span>
         </button>
+        <button class="tab-btn" onclick="showTab('withdrawalsTab', event)">
+          💸 Withdrawals
+          <span id="withdrawalsBadge" class="notif-badge">0</span>
+        </button>
+        <button class="tab-btn" onclick="showTab('agentTab', event)">🕵️ Agent Dashboard</button>
 
         <div style="color:#64748b; font-size:10px; font-weight:bold; padding:5px 10px; margin-top:15px; letter-spacing:1px;">SUB FUNCTIONS</div>
         <button class="tab-btn" onclick="showTab('leaderboardTab', event)">🏆 Leaderboard</button>
@@ -325,7 +345,7 @@
         <div id="usersListContainer" class="player-grid"></div>
       </div>
 
-      <div id="pendingTab" class="tab-content hidden">
+      <div id="depositsTab" class="tab-content hidden">
         <div class="section-title">⏳ Pending Deposits</div>
         <div class="table-container">
           <table>
@@ -334,12 +354,44 @@
           </table>
         </div>
 
+        <div class="section-title">✅ Deposits History</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div></div>
+          <button onclick="clearTransactions()" style="background:#ef4444; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:10px;">🗑️ Delete All</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Transaction ID or SMS</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody id="depositHistory"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="withdrawalsTab" class="tab-content hidden">
         <div class="section-title">⏳ Pending Withdrawals</div>
         <div class="table-container">
           <table>
             <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
             <tbody id="pendingWithdraws"></tbody>
           </table>
+        </div>
+
+        <div class="section-title">✅ Withdrawal History</div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody id="withdrawHistory"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="agentTab" class="tab-content hidden">
+        <div class="section-title">🕵️ Agent Dashboard</div>
+        <div class="section-card">
+          <div style="text-align: center; padding: 40px 20px; color: #9ca3af;">
+            <h3 style="font-size: 24px; margin-bottom: 10px;">Coming Soon...</h3>
+            <p style="font-size: 14px;">This section is under construction.</p>
+          </div>
         </div>
       </div>
 
@@ -920,7 +972,6 @@
       if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); }
     }
 
-    // 🆕 Updated Login with username & password
     function login() {
       const username = document.getElementById('adminUsername').value;
       const password = document.getElementById('adminCode').value;
@@ -1011,8 +1062,8 @@
                 <td style="text-transform:capitalize;">${t.type}</td>
                 <td style="color:#fbbf24;">${t.status}</td>
                 <td>
-                  <button class="btn btn-approve" onclick="processTx(${t._id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx(${t._id}, '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
+                  <button class="btn btn-approve" onclick="processTx('${t._id}', '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx('${t._id}', '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
                 </td>
               </tr>`;
             });
@@ -1032,21 +1083,33 @@
                 <td style="text-transform:capitalize;">${t.type}</td>
                 <td style="color:#fbbf24;">${t.status}</td>
                 <td>
-                  <button class="btn btn-approve" onclick="processTx(${t._id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx(${t._id}, '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
+                  <button class="btn btn-approve" onclick="processTx('${t._id}', '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
+                  <button class="btn btn-reject" onclick="processTx('${t._id}', '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
                 </td>
               </tr>`;
             });
           }
 
-          const pendingCount = (data.pendingDeposits.length + data.pendingWithdraws.length);
-          const badge = document.getElementById('transactionsBadge');
-          if (badge) {
-            if (pendingCount > 0) {
-              badge.innerText = pendingCount;
-              badge.classList.add('show');
+          const pendingDepCount = data.pendingDeposits.length;
+          const pendingWitCount = data.pendingWithdraws.length;
+
+          const depBadge = document.getElementById('depositsBadge');
+          if (depBadge) {
+            if (pendingDepCount > 0) {
+              depBadge.innerText = pendingDepCount;
+              depBadge.classList.add('show');
             } else {
-              badge.classList.remove('show');
+              depBadge.classList.remove('show');
+            }
+          }
+
+          const witBadge = document.getElementById('withdrawalsBadge');
+          if (witBadge) {
+            if (pendingWitCount > 0) {
+              witBadge.innerText = pendingWitCount;
+              witBadge.classList.add('show');
+            } else {
+              witBadge.classList.remove('show');
             }
           }
 
