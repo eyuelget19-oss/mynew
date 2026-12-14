@@ -21,7 +21,8 @@ const userSchema = new mongoose.Schema({
   permit: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now }
 });
-const User = mongoose.model('User', userSchema);
+const User = mongoose.models.User || mongoose.model('User', userSchema);
+
 
 const transactionSchema = new mongoose.Schema({
   telegram_id: String,
@@ -32,10 +33,10 @@ const transactionSchema = new mongoose.Schema({
   status: { type: String, default: 'pending' },
   created_at: { type: Date, default: Date.now }
 });
-const Transaction = mongoose.model('Transaction', transactionSchema);
+const Transaction = mongoose.models.Transaction || mongoose.model('Transaction', transactionSchema);
 
 const settingSchema = new mongoose.Schema({ key: String, value: String });
-const Setting = mongoose.model('Setting', settingSchema);
+const Setting = mongoose.models.Setting || mongoose.model('Setting', settingSchema);
 
 const bonusSchema = new mongoose.Schema({
   amount: Number,
@@ -43,14 +44,14 @@ const bonusSchema = new mongoose.Schema({
   expires_at: Date,
   created_at: { type: Date, default: Date.now }
 });
-const Bonus = mongoose.model('Bonus', bonusSchema);
+const Bonus = mongoose.models.Bonus || mongoose.model('Bonus', bonusSchema);
 
 const bonusClaimSchema = new mongoose.Schema({
   bonus_id: mongoose.Schema.Types.ObjectId,
   telegram_id: String,
   claimed_at: { type: Date, default: Date.now }
 });
-const BonusClaim = mongoose.model('BonusClaim', bonusClaimSchema);
+const BonusClaim = mongoose.models.BonusClaim || mongoose.model('BonusClaim', bonusClaimSchema);
 
 // ==================== HELPER FUNCTIONS ====================
 async function getSetting(key) {
