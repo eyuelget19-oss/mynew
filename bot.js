@@ -68,7 +68,7 @@ const bot = new TelegramBot(process.env.BOT_TOKEN, {
 });
 
 const socket = io(`http://127.0.0.1:${process.env.APP_PORT || process.env.PORT || 8000}`);
-const WEBAPP_URL = 'https://pages.dev';
+const WEBAPP_URL = 'https://mynew-akz.pages.dev'
 
 const ADMIN_ID = process.env.ADMIN_ID || ''; 
 
