@@ -1,5 +1,7 @@
 require('dotenv').config();
-const TelegramBot = require('node-telegram-bot-api');
+const _tg = require('node-telegram-bot-api');
+const TelegramBot = _tg.default || _tg;
+
 const mongoose = require('mongoose');
 const { io } = require("socket.io-client");
 
@@ -65,9 +67,9 @@ const bot = new TelegramBot(process.env.BOT_TOKEN, {
   request: { agentOptions: { keepAlive: true, family: 4 }, url: "https://api.telegram.org" }
 });
 
-const socket = io("http://localhost:3000");
+const socket = io(`http://127.0.0.1:${process.env.APP_PORT || process.env.PORT || 8000}`);
+const WEBAPP_URL = 'https://pages.dev';
 
-const WEBAPP_URL = 'https://flier-revisit-oak.ngrok-free.dev'; 
 const ADMIN_ID = process.env.ADMIN_ID || ''; 
 
 bot.setMyCommands([
