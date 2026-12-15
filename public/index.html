@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lucky Bingo</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://websson.cloud"></script>
+ <script src="https://d68kkrts-express-lucky-bingo.apps-5.websson.cloud/socket.io/socket.io.js"></script>
 <script>
-  const BACKEND_URL = "https://websson.cloud";
+  const BACKEND_URL = "https://d68kkrts-express-lucky-bingo.apps-5.websson.cloud";
   const _origFetch = window.fetch;
   window.fetch = function(url, opts) {
     if (typeof url === 'string' && url.startsWith('/api')) url = BACKEND_URL + url;
@@ -19,6 +19,7 @@
     return _origIo(url, opts);
   };
 </script>
+
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
