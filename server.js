@@ -332,17 +332,20 @@ app.post('/api/admin/process-transaction', async (req, res) => {
         await User.updateOne({ telegram_id }, { $inc: { playWallet: amount } });
         sendTelegramMessage(telegram_id, `✅ የ ${amount} Birr ዲፖዚት ተቀባይነት አግኝቷል!`);
       }
-    } else if (type === 'withdraw') {
+        } else if (type === 'withdraw') {
+      const updated = await User.findOneAndUpdate(
+        { telegram_id, winWallet: { $gte: amount } },
+        { $inc: { winWallet: -amount } }
+      );
+      if (!updated) {
+        await Transaction.findByIdAndUpdate(txId, { status: 'pending' });
+        return res.status(400).json({ error: "በተጫዋቹ Win Wallet ውስጥ በቂ ገንዘብ የለም!" });
+      }
       sendTelegramMessage(telegram_id, `✅ የ ${amount} Birr ወጪ (Withdraw) ተፈቅዷል!`);
     }
     res.json({ success: true });
   } else {
     await Transaction.findByIdAndUpdate(txId, { status: 'rejected' });
-    if (type === 'withdraw') {
-      await User.updateOne({ telegram_id }, { $inc: { winWallet: amount } });
-    }
-    sendTelegramMessage(telegram_id, `❌ የ ${amount} Birr ጥያቄዎ ውድቅ ተደርጓል።`);
-    res.json({ success: true });
   }
 });
 
@@ -936,7 +939,6 @@ io.on('connection', (socket) => {
     const row = await User.findOne({ telegram_id: userId });
     if (row && row.winWallet >= amount) {
       await Transaction.create({ telegram_id: userId, type: 'withdraw', amount, phone });
-      await User.updateOne({ telegram_id: userId }, { $inc: { winWallet: -amount } });
       socket.emit('withdrawSuccess');
       io.emit('newTransaction', { username, amount, type: 'withdraw' });
     } else {
