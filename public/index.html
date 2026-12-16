@@ -415,10 +415,13 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const userId = urlParams.get('userId') || 'demo_' + Math.floor(Math.random() * 1000);
-    const name = urlParams.get('name') || 'Player';
-    const username = urlParams.get('username') || 'User';
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    const userId = urlParams.get('userId') || (tgUser?.id ? String(tgUser.id) : 'demo_' + Math.floor(Math.random() * 1000));
+    const name = urlParams.get('name') || tgUser?.first_name || 'Player';
+    const username = urlParams.get('username') || tgUser?.username || 'user';
+    const inviteEl = document.getElementById('inviteLinkDisplay');
+    if (inviteEl) inviteEl.innerText = `https://t.me/bingotop_bot?start=${userId}`;
+
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
