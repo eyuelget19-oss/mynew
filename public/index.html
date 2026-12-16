@@ -725,7 +725,7 @@
       if (!amount || amount < 20) return alert("⚠️ ዝቅተኛው የዲፖዚት መጠን 20 Birr ነው!");
       if (!txid) return alert("⚠️ እባክዎ SMS/Transaction ID ያስገቡ!");
       
-      socket.emit('depositRequest', { userId, username, amount, txid });
+      socket.emit('depositRequest', { userId, username, amount, txid }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionTxidInput').value='';
       
       let countdown = 120;
       const btn = document.querySelector('#actionModalContent button:last-child');
@@ -756,7 +756,7 @@
       if (amount > (currentUser.winWallet || 0)) return alert("⚠️ በ Win Wallet ውስጥ በቂ ገንዘብ የለም!");
       if (!phone) return alert("⚠️ እባክዎ የስልክ ቁጥር ያስገቡ!");
       
-      socket.emit('withdrawRequest', { userId, username, amount, phone });
+      socket.emit('withdrawRequest', { userId, username, amount, phone }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionPhoneInput').value='';
       
       let countdown = 120;
       const btn = document.querySelector('#actionModalContent button:last-child');
