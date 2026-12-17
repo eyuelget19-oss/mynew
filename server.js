@@ -211,6 +211,7 @@ app.post('/api/admin/settings', async (req, res) => {
   res.json({ success: true });
 });
 
+app.get('/ping',(req,res)=>res.status(200).send('OK'));
 app.get('/api/payment-settings', async (req, res) => {
   const num = await getSetting('telebirr_number');
   const name = await getSetting('telebirr_name');
