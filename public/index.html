@@ -416,7 +416,7 @@
 
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if(window.Telegram){window.Telegram.WebApp?.ready();window.Telegram.WebApp?.expand();} const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     const userId = urlParams.get('userId') || (tgUser?.id ? String(tgUser.id) : 'demo_' + Math.floor(Math.random() * 1000));
     const name = urlParams.get('name') || tgUser?.first_name || 'Player';
     const username = urlParams.get('username') || tgUser?.username || 'User';
@@ -518,7 +518,7 @@
       if (profileToggle) profileToggle.addEventListener('change', (e) => setSoundEnabled(e.target.checked));
     });
 
-    socket.emit('join', { userId, name, username });
+    if(!String(userId).startsWith('demo_')) socket.emit('join', { userId, name, username });
     socket.emit('getUserData', userId);
     socket.emit('getActiveBonus');
 
@@ -725,7 +725,7 @@
       if (!amount || amount < 20) return alert("⚠️ ዝቅተኛው የዲፖዚት መጠን 20 Birr ነው!");
       if (!txid) return alert("⚠️ እባክዎ SMS/Transaction ID ያስገቡ!");
       
-      socket.emit('depositRequest', { userId, username, amount, txid }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionTxidInput').value='';
+      if(String(userId).startsWith('demo_')) return alert('Open in Telegram @bingotop_bot!'); socket.emit('depositRequest', { userId, username, amount, txid }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionTxidInput').value='';
       
       let countdown = 120;
       const btn = document.querySelector('#actionModalContent button:last-child');
@@ -756,7 +756,7 @@
       if (amount > (currentUser.winWallet || 0)) return alert("⚠️ በ Win Wallet ውስጥ በቂ ገንዘብ የለም!");
       if (!phone) return alert("⚠️ እባክዎ የስልክ ቁጥር ያስገቡ!");
       
-      socket.emit('withdrawRequest', { userId, username, amount, phone }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionPhoneInput').value='';
+      if(String(userId).startsWith('demo_')) return alert('Open in Telegram @bingotop_bot!'); socket.emit('withdrawRequest', { userId, username, amount, phone }); document.getElementById('actionAmountInput').value=''; document.getElementById('actionPhoneInput').value='';
       
       let countdown = 120;
       const btn = document.querySelector('#actionModalContent button:last-child');

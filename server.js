@@ -859,7 +859,7 @@ async function endGame(winners) {
 
 // ==================== SOCKET.IO ====================
 io.on('connection', (socket) => {
-  socket.on('join', async ({ userId, name, username }) => {
+  socket.on('join', async ({ userId, name, username }) => { if(!userId || String(userId).startsWith('demo_')) return;
     socket.userId = userId; socket.name = name;
     let row = await User.findOne({ telegram_id: userId });
     if (!row) {
@@ -929,13 +929,13 @@ io.on('connection', (socket) => {
     socket.emit('getHistory', uid);
   });
 
-  socket.on('depositRequest', async ({ userId, username, amount, txid }) => {
+  socket.on('depositRequest', async ({ userId, username, amount, txid }) => { if(!userId || String(userId).startsWith('demo_')) return;
     await Transaction.create({ telegram_id: userId, type: 'deposit', amount, txid });
     socket.emit('depositSuccess');
     io.emit('newTransaction', { username, amount, type: 'deposit' });
   });
 
-  socket.on('withdrawRequest', async ({ userId, username, amount, phone }) => {
+  socket.on('withdrawRequest', async ({ userId, username, amount, phone }) => { if(!userId || String(userId).startsWith('demo_')) return;
     const row = await User.findOne({ telegram_id: userId });
     if (row && row.winWallet >= amount) {
       await Transaction.create({ telegram_id: userId, type: 'withdraw', amount, phone });
