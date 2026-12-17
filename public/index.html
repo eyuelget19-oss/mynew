@@ -1097,9 +1097,12 @@
           div.onclick = () => {
             if (!div.classList.contains('taken')) {
               const totalBalance = (currentUser.playWallet || 0) + (currentUser.winWallet || 0);
-              if (totalBalance < 10 && !cartelas.includes(i)) {
+              const isMine = div.classList.contains('mine');
+              if (totalBalance < 10 && !isMine) {
                  return showToast('⚠️ Insufficient Balance Please 🙏 Deposit ያድርጉ!');
               }
+              div.className = isMine ? 'cartela' : 'cartela mine';
+              if (isMine) { myCartelas = myCartelas.filter(c => c !== i); } else if (!myCartelas.includes(i)) { myCartelas.push(i); }
               socket.emit('pickCartela', i);
             }
           };

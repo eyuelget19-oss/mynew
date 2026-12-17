@@ -985,7 +985,7 @@ io.on('connection', (socket) => {
       p.cards = p.cards.filter(c => c.id !== id);
       const walletType = game.cartelaWallet.get(id) || 'play';
       const col = walletType === 'win' ? 'winWallet' : 'playWallet';
-      await User.updateOne({ telegram_id: userId }, { $inc: { [col]: CONFIG.BET } });
+      User.updateOne({ telegram_id: userId }, { $inc: { [col]: CONFIG.BET } }).catch(()=>{});
       game.cartelaWallet.delete(id);
       updateDerash();
       io.emit('gameUpdate', getPublicGame());
