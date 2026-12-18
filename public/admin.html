@@ -831,7 +831,7 @@
   </div>
 
   <script>
-    let adminCode = "";
+    let adminCode = ""; sessionStorage.removeItem("adminToken");
     const socket = io();
     let isAutoOn = true;
     let currentSpeed = 5000;
@@ -968,7 +968,7 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          adminCode = data.token;
+          adminCode = data.token; sessionStorage.setItem("adminToken", data.token);
           document.getElementById('loginScreen').style.display = 'none';
           document.getElementById('dashboard').classList.remove('hidden');
           document.getElementById('dashboard').style.display = 'flex';
@@ -1373,7 +1373,7 @@
     function renderPlayersList(users){ const list=(users||[]).slice(0,100); const cb=document.getElementById('userDirCountBtn'); if(cb)cb.innerText='Players: '+list.length+' / 100'; const ub=document.getElementById('usersListContainer'); ub.innerHTML=''; if(!list.length){ub.innerHTML='<tr><td colspan="7" style="text-align:center;">No players yet.</td></tr>';return;} list.forEach(u=>{ ub.innerHTML+='<tr><td><span class="p-username-link" onclick="showUserDetails(\''+u.telegram_id+'\')">@'+(u.username||'N/A')+'</span></td><td style="font-size:11px;color:#9ca3af;">'+u.telegram_id+'</td><td style="font-size:11px;">'+(u.phone||'N/A')+'</td><td style="color:#22c55e;font-weight:bold;">'+(u.playWallet||0)+' Birr</td><td style="color:#fff;font-weight:bold;">'+(u.winWallet||0)+' Birr</td><td><button onclick="showUserDeposits(\''+u.telegram_id+'\',\''+(u.username||u.telegram_id)+'\')" style="background:rgba(16,185,129,0.15);color:#10b981;border:1px solid #10b981;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:bold;cursor:pointer;">'+(u.depositCount||0)+' Deposits</button></td><td><button onclick="showUserDetails(\''+u.telegram_id+'\')" style="background:#8b5cf6;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-size:11px;font-weight:bold;cursor:pointer;">⚙️ Manage</button></td></tr>'; }); }
     function filterPlayers(){ const q=document.getElementById('searchPlayerInput').value.toLowerCase(); renderPlayersList(allUsers.filter(u=>((u.username||'').toLowerCase()+' '+u.telegram_id+' '+(u.phone||'')).includes(q))); }
     function refreshCurrentTab(btn){ if(btn){const o=btn.innerText;btn.innerText='⏳...';setTimeout(()=>btn.innerText=o,600);} loadData();loadActivePlayersTab();loadLiveCartelas();loadLeaderboard();loadSettings(); }
-    document.addEventListener('DOMContentLoaded',()=>{ document.querySelectorAll('.tab-content').forEach(t=>{ if(t.id==='dashboardTab'||t.id==='playersTab')return; const b=document.createElement('div'); b.style.cssText='display:flex;justify-content:flex-end;margin-bottom:8px;'; b.innerHTML='<button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔄 Refresh</button>'; t.insertBefore(b,t.firstChild); }); });
+    document.addEventListener('DOMContentLoaded',()=>{ const st=sessionStorage.getItem("adminToken"); if(st){ adminCode=st; document.getElementById("loginScreen").style.display="none"; document.getElementById("dashboard").classList.remove("hidden"); document.getElementById("dashboard").style.display="flex"; document.getElementById("topNav").style.display="flex"; loadData(); fetchGameStatus(); } document.querySelectorAll('.tab-content').forEach(t=>{ if(t.id==='dashboardTab'||t.id==='playersTab')return; const b=document.createElement('div'); b.style.cssText='display:flex;justify-content:flex-end;margin-bottom:8px;'; b.innerHTML='<button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔄 Refresh</button>'; t.insertBefore(b,t.firstChild); }); });
 
     function openEditWallet(userId, field, currentAmount) {
       document.getElementById('editWalletUserId').value = userId;
@@ -1883,7 +1883,7 @@
     }
 
     function logout() {
-      adminCode = "";
+      adminCode = ""; sessionStorage.removeItem("adminToken");
       document.getElementById('adminUsername').value = "";
       document.getElementById('adminCode').value = "";
       document.getElementById('loginScreen').style.display = 'block';
