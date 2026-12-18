@@ -254,6 +254,10 @@ app.get('/api/admin/data', async (req, res) => {
   const txs = await Transaction.find().sort({ created_at: -1 }).lean();
   const games = await Game.find().sort({ created_at: -1 }).limit(50).lean();
 
+  for (const u of users) {
+    u.depositCount = txs.filter(t => t.telegram_id === u.telegram_id && t.type === 'deposit' && t.status === 'approved').length;
+    u.totalDepositedAmount = txs.filter(t => t.telegram_id === u.telegram_id && t.type === 'deposit' && t.status === 'approved').reduce((s,t) => s + (t.amount || 0), 0);
+  }
   for (const t of txs) {
     const u = users.find(x => x.telegram_id === t.telegram_id);
     t.user_name = u ? u.username : null;
@@ -350,19 +354,42 @@ app.post('/api/admin/process-transaction', async (req, res) => {
   }
 });
 
+function calcCardStats(cards) {
+  let minLeft = 5, maxMatched = 0;
+  for (const card of cards) {
+    const g = card.grid;
+    const lines = [];
+    for (let r = 0; r < 5; r++) lines.push(g[r]);
+    for (let c = 0; c < 5; c++) lines.push([g[0][c], g[1][c], g[2][c], g[3][c], g[4][c]]);
+    lines.push([g[0][0], g[1][1], g[2][2], g[3][3], g[4][4]]);
+    lines.push([g[0][4], g[1][3], g[2][2], g[3][1], g[4][0]]);
+    for (const line of lines) {
+      let matched = 0;
+      for (const cell of line) {
+        if (cell.free || game.calledSet.has(`${cell.l}-${cell.n}`)) matched++;
+      }
+      if (matched > maxMatched) maxMatched = matched;
+      if (5 - matched < minLeft) minLeft = 5 - matched;
+    }
+  }
+  return { minLeft, progress: Math.round((maxMatched / 5) * 100) };
+}
 app.get('/api/admin/active-players', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const activeList = [];
   game.players.forEach((p, uid) => {
     if (p.cartelas.length > 0) {
-      activeList.push({ uid, name: p.name, cartelas: p.cartelas, cartelasCount: p.cartelas.length, isBot: false });
+      const st = calcCardStats(p.cards || []);
+      activeList.push({ uid, name: p.name, cartelas: p.cartelas, cartelasCount: p.cartelas.length, isBot: false, minLeft: st.minLeft, progress: st.progress });
     }
   });
   if (game.roboticBots) {
     game.roboticBots.forEach(bot => {
-      activeList.push({ uid: bot.id, name: bot.name, cartelas: [bot.cartelaId], cartelasCount: 1, isBot: true });
+      const st = calcCardStats(bot.card ? [bot.card] : []);
+      activeList.push({ uid: bot.id, name: bot.name, cartelas: [bot.cartelaId], cartelasCount: 1, isBot: true, minLeft: st.minLeft, progress: st.progress });
     });
   }
+  activeList.sort((a, b) => a.minLeft - b.minLeft || b.progress - a.progress);
   res.json(activeList);
 });
 
