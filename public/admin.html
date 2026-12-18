@@ -231,7 +231,7 @@
         <div style="color:#64748b; font-size:10px; font-weight:bold; padding:5px 10px; margin-top:10px; letter-spacing:1px;">MAIN FUNCTION</div>
         <button class="tab-btn active" onclick="showTab('dashboardTab', event)">📊 Dashboard</button>
         <button class="tab-btn" onclick="showTab('controlTab', event)">📡 Live Command</button>
-        <button class="tab-btn" onclick="showTab('playersTab', event)">👥 Members/Player</button>
+        <button class="tab-btn" onclick="showTab('playersTab', event)">👥 User Directory</button>
         <button class="tab-btn" onclick="showTab('activePlayersTab', event)">🟢 Live/Active Player</button>
         <button class="tab-btn" onclick="showTab('liveCartelasTab', event)">🎴 Live Cartelas</button>
         
@@ -267,8 +267,18 @@
     <div class="main-content">
       
       <div id="dashboardTab" class="tab-content active">
-        <div class="section-title">📊 Dashboard Statistics</div>
-        
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">📊 Dashboard Statistics</div>
+          <button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔄 Refresh</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px;">
+          <div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL BOT USERS</div><div id="totalBotUsers" style="font-size:14px;font-weight:bold;color:#fff;margin-top:3px;">0</div></div>
+          <div style="background:#1e293b;border:1px solid #10b981;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">ACTIVE PLAYERS</div><div id="activePlayers" style="font-size:14px;font-weight:bold;color:#10b981;margin-top:3px;">0</div></div>
+          <div style="background:#1e293b;border:1px solid #f59e0b;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL PLAY WALLET</div><div id="totalPlayWallet" style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:3px;">0 Birr</div></div>
+          <div style="background:#1e293b;border:1px solid #22c55e;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL DEPOSIT</div><div id="totalDeposit" style="font-size:14px;font-weight:bold;color:#22c55e;margin-top:3px;">0 Birr</div></div>
+          <div style="background:#1e293b;border:1px solid #ef4444;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL WITHDRAWALS</div><div id="totalWithdraw" style="font-size:14px;font-weight:bold;color:#ef4444;margin-top:3px;">0 Birr</div>
+          <div style="background:#1e293b;border:1px solid #8b5cf6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">NET TOTAL</div><div id="netTotal" style="font-size:14px;font-weight:bold;color:#a78bfa;margin-top:3px;">0 Birr</div>
+        </div>
         <div class="stats-grid">
           <div class="stat-card" style="border-color: #3b82f6;">
             <h3>Daily Deposit</h3>
@@ -302,55 +312,27 @@
           </div>
         </div>
 
-        <div class="stats-grid">
-          <div class="stat-card">
-            <h3>Total Bot Users</h3>
-            <p id="totalBotUsers">0</p>
-          </div>
-          <div class="stat-card">
-            <h3>Active Players</h3>
-            <p id="activePlayers">0</p>
-          </div>
-          <div class="stat-card">
-            <h3>Total Play Wallet</h3>
-            <p id="totalPlayWallet">0 Birr</p>
-          </div>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-card">
-            <h3>Total Deposit</h3>
-            <p id="totalDeposit">0 Birr</p>
-          </div>
-          <div class="stat-card">
-            <h3>Total Withdrawals</h3>
-            <p id="totalWithdraw">0 Birr</p>
-          </div>
-          <div class="stat-card">
-            <h3>Net Total</h3>
-            <p id="netTotal">0 Birr</p>
-          </div>
-        </div>
-
         <div class="section-title">📡 Live Activity Feed</div>
         <div id="activityFeed"></div>
       </div>
 
       <div id="playersTab" class="tab-content hidden">
-        <div class="section-title">👥 Players List</div>
-        
-        <div class="search-container">
-          <input type="text" id="searchPlayerInput" class="search-input" placeholder="🔍 Search by Name, ID, Phone, or Referrer..." onkeyup="filterPlayers()">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">👥 User Directory</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="userDirCountBtn" style="background:#1e293b;color:#fbbf24;border:1px solid #334155;padding:4px 8px;border-radius:6px;font-size:10px;font-weight:bold;">Players: 0 / 100</span>
+            <button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:10px;">🔄 Refresh</button>
+          </div>
         </div>
-
-        <div id="usersListContainer" class="player-grid"></div>
+        <div class="search-container"><input type="text" id="searchPlayerInput" class="search-input" placeholder="Search by ID, Phone Number, or User Name..." onkeyup="filterPlayers()"></div>
+        <div class="table-container"><table><thead><tr><th>Name</th><th>ID</th><th>Phone</th><th>Play Wallet</th><th>Win Wallet</th><th>Deposit Status</th><th>Manage</th></tr></thead><tbody id="usersListContainer"></tbody></table></div>
       </div>
 
       <div id="depositsTab" class="tab-content hidden">
         <div class="section-title">⏳ Pending Deposits</div>
         <div class="table-container">
           <table>
-            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Transaction ID or SMS</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>User Name</th><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Transaction ID or SMS</th><th>Action</th></tr></thead>
             <tbody id="pendingDeposits"></tbody>
           </table>
         </div>
@@ -372,7 +354,7 @@
         <div class="section-title">⏳ Pending Withdrawals</div>
         <div class="table-container">
           <table>
-            <thead><tr><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>User Name</th><th>Date & Time</th><th>User ID</th><th>Amount</th><th>Phone Number</th><th>Action</th></tr></thead>
             <tbody id="pendingWithdraws"></tbody>
           </table>
         </div>
@@ -529,7 +511,7 @@
         <button class="btn-send" style="margin-bottom:15px; background:#3b82f6;" onclick="loadLiveCartelas()">🔄 Refresh</button>
         <div class="table-container">
           <table>
-            <thead><tr><th>Rank</th><th>Cartelas (Selected)</th><th>Players</th><th>Action</th></tr></thead>
+            <thead><tr><th>Rank</th><th>Cartelas</th><th>Players</th><th>Type</th><th>Proximate</th><th>Progress</th><th>Action</th></tr></thead>
             <tbody id="liveCartelasTable"></tbody>
           </table>
         </div>
@@ -857,7 +839,7 @@
     let currentMax = 600;
     let currentCountdown = 50;
     let unreadNotifications = 0;
-    let allUsers = [];
+    let allUsers = [], allTxHistory = [];
     let inviteSettings = { enabled: false, referrerBonus: 20, newUserBonus: 10 };
     let depositBonusSettings = { enabled: false, percent: 10, duration: 3600 };
     let currentGameCalled = [];
@@ -1005,7 +987,7 @@
         .then(res => res.json())
         .then(data => {
           let totalPlay = 0;
-          allUsers = data.users;
+          allUsers = data.users; allTxHistory = [...(data.pendingDeposits||[]),...(data.depHistory||[]),...(data.pendingWithdraws||[]),...(data.witHistory||[])];
           
           renderPlayersList(data.users);
 
@@ -1052,21 +1034,7 @@
           if (data.pendingDeposits.length === 0) pDep.innerHTML = `<tr><td colspan="8" style="text-align:center;">No pending deposits.</td></tr>`;
           else {
             data.pendingDeposits.forEach(t => {
-              pDep.innerHTML += `<tr>
-                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
-                <td style="color:#10b981; font-weight:bold;">${t.amount} Birr</td>
-                <td>
-                  ${t.user_phone || t.phone || 'N/A'}
-                  ${(t.user_phone || t.phone) ? `<button class="copy-btn" onclick="copyToClipboard('${t.user_phone || t.phone}')">Copy</button>` : ''}
-                </td>
-                <td>${t.txid || 'N/A'}</td>
-                <td style="text-transform:capitalize;">${t.type}</td>
-                <td style="color:#fbbf24;">${t.status}</td>
-                <td>
-                  <button class="btn btn-approve" onclick="processTx('${t._id}', '${t.telegram_id}', 'deposit', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx('${t._id}', '${t.telegram_id}', 'deposit', ${t.amount}, 'reject')">Reject</button>
-                </td>
-              </tr>`;
+              pDep.innerHTML += `<tr><td><span class="p-username-link" onclick="showUserDetails('${t.telegram_id}')">@${t.user_name||t.telegram_id}</span></td><td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td><td style="color:#10b981;font-weight:bold;">${t.amount} Birr</td><td>${t.user_phone||t.phone||'N/A'} ${(t.user_phone||t.phone)?`<button class="copy-btn" onclick="copyToClipboard('${t.user_phone||t.phone}')">Copy</button>`:''}</td><td>${t.txid||'N/A'}</td><td><button class="btn btn-approve" onclick="processTx('${t._id}','${t.telegram_id}','deposit',${t.amount},'approve')">Approve</button><button class="btn btn-reject" onclick="processTx('${t._id}','${t.telegram_id}','deposit',${t.amount},'reject')">Reject</button></td></tr>`;
             });
           }
 
@@ -1074,20 +1042,7 @@
           if (data.pendingWithdraws.length === 0) pWit.innerHTML = `<tr><td colspan="7" style="text-align:center;">No pending withdrawals.</td></tr>`;
           else {
             data.pendingWithdraws.forEach(t => {
-              pWit.innerHTML += `<tr>
-                <td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td>
-                <td style="color:#ef4444; font-weight:bold;">${t.amount} Birr</td>
-                <td>
-                  ${t.phone || 'N/A'}
-                  ${t.phone ? `<button class="copy-btn" onclick="copyToClipboard('${t.phone}')">Copy</button>` : ''}
-                </td>
-                <td style="text-transform:capitalize;">${t.type}</td>
-                <td style="color:#fbbf24;">${t.status}</td>
-                <td>
-                  <button class="btn btn-approve" onclick="processTx('${t._id}', '${t.telegram_id}', 'withdraw', ${t.amount}, 'approve')">Approve</button>
-                  <button class="btn btn-reject" onclick="processTx('${t._id}', '${t.telegram_id}', 'withdraw', ${t.amount}, 'reject')">Reject</button>
-                </td>
-              </tr>`;
+              pWit.innerHTML += `<tr><td><span class="p-username-link" onclick="showUserDetails('${t.telegram_id}')">@${t.user_name||t.telegram_id}</span></td><td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td><td style="color:#ef4444;font-weight:bold;">${t.amount} Birr</td><td>${t.phone||'N/A'} ${t.phone?`<button class="copy-btn" onclick="copyToClipboard('${t.phone}')">Copy</button>`:''}</td><td><button class="btn btn-approve" onclick="processTx('${t._id}','${t.telegram_id}','withdraw',${t.amount},'approve')">Approve</button><button class="btn btn-reject" onclick="processTx('${t._id}','${t.telegram_id}','withdraw',${t.amount},'reject')">Reject</button></td></tr>`;
             });
           }
 
@@ -1254,32 +1209,7 @@
       });
     }
 
-    function loadLiveCartelas() {
-      fetch('/api/admin/active-players', { headers: { 'Authorization': adminCode } })
-      .then(r => r.json())
-      .then(players => {
-        const tbody = document.getElementById('liveCartelasTable');
-        tbody.innerHTML = '';
-        if(players.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No active players currently in game.</td></tr>`;
-          return;
-        }
-        
-        players.forEach((p, index) => {
-          const isBot = p.isBot === true;
-          const user = !isBot ? allUsers.find(u => u.telegram_id === p.uid) : null;
-          const displayName = isBot ? p.name : (user ? user.username : p.name);
-          const badge = isBot ? '<span style="font-size:9px; padding:1px 4px; border-radius:4px; background:rgba(139,92,246,0.2); color:#8b5cf6; border:1px solid #8b5cf6;">BOT</span>' : '<span style="font-size:9px; padding:1px 4px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981; border:1px solid #10b981;">REAL</span>';
-          
-          tbody.innerHTML += `<tr>
-            <td style="color:#fbbf24; font-weight:bold;">#${index + 1}</td>
-            <td>${p.cartelas.join(', ')}</td>
-            <td>${isBot ? `@${displayName}` : `<span class="p-username-link" onclick="showUserDetails('${p.uid}')">@${displayName || p.uid}</span>`} ${badge}</td>
-            <td><button class="btn btn-approve" onclick="viewPlayerCards('${p.uid}', '${p.name}')">👁️ View</button></td>
-          </tr>`;
-        });
-      });
-    }
+    function loadLiveCartelas() { fetch('/api/admin/active-players',{headers:{'Authorization':adminCode}}).then(r=>r.json()).then(players=>{ const tb=document.getElementById('liveCartelasTable'); tb.innerHTML=''; if(!players.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;">No active players.</td></tr>';return;} players.forEach((p,i)=>{ const ib=p.isBot===true; const u=!ib?allUsers.find(x=>x.telegram_id===p.uid):null; const dn=ib?p.name:(u?u.username:p.name); const bg=ib?'<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(139,92,246,0.2);color:#a78bfa;font-weight:bold;">bots</span>':'<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(16,185,129,0.2);color:#10b981;font-weight:bold;">real</span>'; const lf=p.minLeft!==undefined?p.minLeft:5; const pc=lf<=1?'#ef4444':(lf===2?'#fbbf24':'#9ca3af'); const pct=p.progress||0; tb.innerHTML+='<tr><td style="color:#fbbf24;font-weight:bold;">#'+(i+1)+'</td><td>'+p.cartelas.join(', ')+'</td><td>'+(ib?'@'+dn:'<span class="p-username-link" onclick="showUserDetails(\''+p.uid+'\')">@'+(dn||p.uid)+'</span>')+'</td><td>'+bg+'</td><td style="color:'+pc+';font-weight:bold;">'+(lf===0?'BINGO!':lf+' left')+'</td><td><div style="background:#0f172a;border-radius:4px;height:14px;width:70px;overflow:hidden;border:1px solid #334155;position:relative;"><div style="background:#10b981;height:100%;width:'+pct+'%;"></div><span style="position:absolute;inset:0;font-size:9px;text-align:center;line-height:14px;color:#fff;font-weight:bold;">'+pct+'%</span></div></td><td><button class="btn btn-approve" onclick="viewPlayerCards(\''+p.uid+'\',\''+dn+'\')">👁️ View Cartelas</button></td></tr>'; }); }); }
 
     function showUserDetails(telegram_id) {
       fetch(`/api/admin/user-details/${telegram_id}`, { headers: { 'Authorization': adminCode } })
@@ -1440,47 +1370,11 @@
         });
     }
 
-    function renderPlayersList(users) {
-      const uBody = document.getElementById('usersListContainer'); uBody.innerHTML = '';
-      if (users.length === 0) {
-        uBody.innerHTML = '<p style="color:#9ca3af; text-align:center; grid-column: 1 / -1;">No players yet.</p>';
-        return;
-      }
-      users.forEach(u => {
-        const referrer = u.referrer_name ? '@'+u.referrer_name : 'None';
-        uBody.innerHTML += `
-          <div class="player-card-grid" data-search="${(u.username || '').toLowerCase()} ${u.telegram_id} ${(u.phone || '')} ${(u.referrer_name || '').toLowerCase()}">
-            <div class="p-name">
-              <div class="p-avatar real">👤</div>
-              <span class="p-username-link" onclick="showUserDetails('${u.telegram_id}')">@${u.username || 'N/A'}</span>
-            </div>
-            <div class="p-cartelas" style="font-size:9px; color:#9ca3af;">ID: ${u.telegram_id}</div>
-            <div class="p-cartelas" style="font-size:9px; color:#9ca3af;">📱 ${u.phone || 'N/A'}</div>
-            <div class="p-cartelas" style="font-size:9px; color:#8b5cf6;">ጋባዥ: ${referrer}</div>
-            <div style="display:flex; gap:4px; margin-top:2px;">
-              <span class="p-action" style="background:#0f172a; color:#fff; cursor:pointer; border:1px solid #334155;" onclick="openEditWallet('${u.telegram_id}', 'win', ${u.winWallet || 0})">💳 ${u.winWallet || 0}</span>
-              <span class="p-action" style="background:#0f172a; color:#22c55e; cursor:pointer; border:1px solid #334155;" onclick="openEditWallet('${u.telegram_id}', 'play', ${u.playWallet || 0})">🎮 ${u.playWallet || 0}</span>
-            </div>
-            <div class="p-actions">
-              <button class="p-action purple" onclick="showUserDetails('${u.telegram_id}')" title="Details">📋</button>
-              <button class="p-action blue" onclick="openDirectMessage('${u.telegram_id}')" title="DM">💬</button>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    function filterPlayers() {
-      const query = document.getElementById('searchPlayerInput').value.toLowerCase();
-      const cards = document.querySelectorAll('.player-card-grid');
-      cards.forEach(c => {
-        if(c.getAttribute('data-search').includes(query)) {
-          c.style.display = 'flex';
-        } else {
-          c.style.display = 'none';
-        }
-      });
-    }
+    function showUserDeposits(uid,uname){ const deps=allTxHistory.filter(t=>t.telegram_id===uid&&t.type==='deposit'); document.getElementById('userDetailsTitle').innerText='Deposit Details for @'+(uname||uid); document.getElementById('userDetailsContent').innerHTML=deps.length?deps.map(d=>'<div style="background:#0f172a;padding:8px;border-radius:6px;margin-bottom:6px;border:1px solid #334155;font-size:12px;"><div><strong>Amount:</strong> <span style="color:#10b981;">'+d.amount+' Birr</span> | <strong>Status:</strong> '+d.status+'</div><div><strong>TXID:</strong> '+(d.txid||'N/A')+'</div><div style="color:#9ca3af;font-size:10px;">'+new Date(d.created_at).toLocaleString()+'</div></div>').join(''):'<p>No deposits found.</p>'; document.getElementById('userDetailsModal').style.display='flex'; }
+    function renderPlayersList(users){ const list=(users||[]).slice(0,100); const cb=document.getElementById('userDirCountBtn'); if(cb)cb.innerText='Players: '+list.length+' / 100'; const ub=document.getElementById('usersListContainer'); ub.innerHTML=''; if(!list.length){ub.innerHTML='<tr><td colspan="7" style="text-align:center;">No players yet.</td></tr>';return;} list.forEach(u=>{ ub.innerHTML+='<tr><td><span class="p-username-link" onclick="showUserDetails(\''+u.telegram_id+'\')">@'+(u.username||'N/A')+'</span></td><td style="font-size:11px;color:#9ca3af;">'+u.telegram_id+'</td><td style="font-size:11px;">'+(u.phone||'N/A')+'</td><td style="color:#22c55e;font-weight:bold;">'+(u.playWallet||0)+' Birr</td><td style="color:#fff;font-weight:bold;">'+(u.winWallet||0)+' Birr</td><td><button onclick="showUserDeposits(\''+u.telegram_id+'\',\''+(u.username||u.telegram_id)+'\')" style="background:rgba(16,185,129,0.15);color:#10b981;border:1px solid #10b981;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:bold;cursor:pointer;">'+(u.depositCount||0)+' Deposits</button></td><td><button onclick="showUserDetails(\''+u.telegram_id+'\')" style="background:#8b5cf6;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-size:11px;font-weight:bold;cursor:pointer;">⚙️ Manage</button></td></tr>'; }); }
+    function filterPlayers(){ const q=document.getElementById('searchPlayerInput').value.toLowerCase(); renderPlayersList(allUsers.filter(u=>((u.username||'').toLowerCase()+' '+u.telegram_id+' '+(u.phone||'')).includes(q))); }
+    function refreshCurrentTab(btn){ if(btn){const o=btn.innerText;btn.innerText='⏳...';setTimeout(()=>btn.innerText=o,600);} loadData();loadActivePlayersTab();loadLiveCartelas();loadLeaderboard();loadSettings(); }
+    document.addEventListener('DOMContentLoaded',()=>{ document.querySelectorAll('.tab-content').forEach(t=>{ if(t.id==='dashboardTab'||t.id==='playersTab')return; const b=document.createElement('div'); b.style.cssText='display:flex;justify-content:flex-end;margin-bottom:8px;'; b.innerHTML='<button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔄 Refresh</button>'; t.insertBefore(b,t.firstChild); }); });
 
     function openEditWallet(userId, field, currentAmount) {
       document.getElementById('editWalletUserId').value = userId;
@@ -1843,8 +1737,7 @@
         }).catch(err => console.error(err));
     }
 
-    function copyToClipboard(text) {
-      navigator.clipboard.writeText(text).then(() => alert(`✅ Copied: ${text}`));
+    function copyToClipboard(text) { navigator.clipboard.writeText(text).then(() => alert("✅ Copied to clipboard!")); }`));
     }
 
     function processTx(txId, telegram_id, type, amount, action) {
