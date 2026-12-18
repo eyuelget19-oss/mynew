@@ -19,7 +19,7 @@ const ADMIN_ID = process.env.ADMIN_ID || '';
 const telegramApi = axios.create({ baseURL: `https://api.telegram.org/bot${BOT_TOKEN}` });
 
 async function sendTelegramMessage(chatId, text, extra = {}) {
-  try { await telegramApi.post('/sendMessage', { chat_id: chatId, text, parse_mode: 'Markdown', ...extra }); } 
+  try { await telegramApi.post('/sendMessage', { chat_id: chatId, text, ...extra }); } 
   catch (e) { console.error('Telegram Error:', e.message); }
 }
 
@@ -489,12 +489,27 @@ app.post('/api/admin/send-bonus', async (req, res) => {
   res.json({ success: true });
 });
 
+async function broadcastToTelegramUsers(text) {
+  const users = await User.find().select("telegram_id").lean();
+  for (const u of users) {
+    if (u.telegram_id && !String(u.telegram_id).startsWith("demo_") && !String(u.telegram_id).startsWith("BOT_")) {
+      await sendTelegramMessage(u.telegram_id, text);
+      await new Promise(r => setTimeout(r, 40));
+    }
+  }
+}
+
 app.post('/api/admin/promo', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { code, amount, max_uses } = req.body;
   try {
     await PromoCode.create({ code: code.toUpperCase(), amount, max_uses, uses: 0 });
-    io.emit('broadcast-message', { message: `🎁 አዲስ ፕሮሞ ኮድ! ${code.toUpperCase()} ተጠቅመው ${amount} Birr ያግኙ!` });
+    const msgText = `🎁 አዲስ ፕሮሞ ኮድ!
+
+ኮድ: ${code.toUpperCase()}
+ቦነስ: ${amount} Birr
+
+ጨዋታውን ከፍተው Wallet ውስጥ Redeem ያድርጉ!`; io.emit("broadcast-message", { message: msgText }); broadcastToTelegramUsers(msgText);
     res.json({ success: true });
   } catch (e) { res.status(500).json({ error: "Promo exists" }); }
 });
@@ -513,6 +528,7 @@ app.post('/api/admin/invite-bonus', async (req, res) => {
   if (enabled !== undefined) await setSetting('invite_enabled', enabled ? '1' : '0');
   if (referrerBonus) await setSetting('invite_referrer_bonus', String(referrerBonus));
   if (newUserBonus) await setSetting('invite_newuser_bonus', String(newUserBonus));
+  if (enabled) { const invMsg = `👥 የመጋበዣ ቦነስ ተጀምሯል!\n\nጓደኛዎን ሲጋብዙ እርስዎ ${referrerBonus || 20} Birr፣ አዲሱ ተጋባዥ ደግሞ ${newUserBonus || 10} Birr ቦነስ ያገኛሉ!`; io.emit('broadcast-message', { message: invMsg }); broadcastToTelegramUsers(invMsg); }
   res.json({ success: true });
 });
 
@@ -537,9 +553,12 @@ app.get('/api/admin/leaderboard', async (req, res) => {
   res.json(result);
 });
 
-app.post('/api/admin/broadcast', (req, res) => {
+app.post('/api/admin/broadcast', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  io.emit('broadcast-message', { message: req.body.message });
+  const msg = req.body.message;
+  if (!msg) return res.status(400).json({ error: "Empty message" });
+  io.emit('broadcast-message', { message: msg });
+  broadcastToTelegramUsers(`📢 ከአስተዳዳሪው የተላከ መልዕክት:\n\n${msg}`);
   res.json({ success: true });
 });
 
