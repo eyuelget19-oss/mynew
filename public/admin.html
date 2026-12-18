@@ -1737,8 +1737,7 @@
         }).catch(err => console.error(err));
     }
 
-    function copyToClipboard(text) { navigator.clipboard.writeText(text).then(() => alert("✅ Copied to clipboard!")); }`));
-    }
+    function copyToClipboard(text) { navigator.clipboard.writeText(text).then(() => alert("✅ Copied to clipboard!")); }
 
     function processTx(txId, telegram_id, type, amount, action) {
       fetch('/api/admin/process-transaction', {
