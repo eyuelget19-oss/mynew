@@ -118,7 +118,7 @@ let countdownTimer = 50;
 let currentPhase = 'lobby';
 let forceWinMode = false;
 let roboticEnabled = false;
-let roboticCount = 10;
+let roboticCount = 10, roboticAutoRange = false, roboticRangeMin = 5, roboticRangeMax = 30;
 let roboticWinRate = 100;
 let roboticNames = [];
 
@@ -592,12 +592,12 @@ app.get('/api/admin/force-win', (req, res) => {
 
 app.get('/api/admin/robotic-settings', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  res.json({ enabled: roboticEnabled, count: roboticCount, winRate: roboticWinRate, names: roboticNames });
+  res.json({ enabled: roboticEnabled, count: roboticCount, winRate: roboticWinRate, names: roboticNames, autoRange: roboticAutoRange, rangeMin: roboticRangeMin, rangeMax: roboticRangeMax });
 });
 
 app.post('/api/admin/robotic-settings', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const { enabled, count, winRate, names } = req.body;
+  const { enabled, count, winRate, names, autoRange, rangeMin, rangeMax } = req.body; if(autoRange!==undefined){roboticAutoRange=!!autoRange;await setSetting("robotic_auto_range",roboticAutoRange?"1":"0");} if(rangeMin!==undefined){roboticRangeMin=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMin)||5));} if(rangeMax!==undefined){roboticRangeMax=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMax)||30));}
 
   if (enabled !== undefined) { roboticEnabled = !!enabled; await setSetting('robotic_enabled', roboticEnabled ? '1' : '0'); }
   if (count !== undefined) { roboticCount = Math.max(1, Math.min(1000, parseInt(count) || 10)); await setSetting('robotic_count', String(roboticCount)); }
@@ -646,7 +646,7 @@ function spawnRoboticBots() {
   for (let i = 1; i <= maxCartela; i++) {
     if (!game.taken.has(i)) availableCartelas.push(i);
   }
-  const botCount = Math.min(roboticCount, availableCartelas.length);
+  let tc=roboticCount; if(roboticAutoRange){const lo=Math.min(roboticRangeMin,roboticRangeMax),hi=Math.max(roboticRangeMin,roboticRangeMax);tc=Math.floor(Math.random()*(hi-lo+1))+lo;roboticCount=tc;} const botCount=Math.min(tc,availableCartelas.length);
   if (botCount === 0) return;
 
   const totalTime = Math.max(countdownTimer - 3, 5);
@@ -754,7 +754,7 @@ function callBall() {
     }
   }
   if (availableBalls.length === 0) { endGame([]); return; }
-  const ball = availableBalls[Math.floor(Math.random() * availableBalls.length)];
+  let pool=availableBalls;if(forceWinMode&&game.roboticBots&&game.roboticBots.length>0){const blk=new Set(),bk=new Set();game.roboticBots.forEach(b=>b.card.grid.forEach(r=>r.forEach(c=>{if(!c.free)bk.add(c.l+"-"+c.n)})));for(const b of availableBalls){const k=b.l+"-"+b.n;game.calledSet.add(k);let rw=false;game.players.forEach(p=>{if(!rw&&p.cartelas.length)p.cards.forEach(c=>{if(isBingo(c.grid))rw=true})});game.calledSet.delete(k);if(rw)blk.add(k)}const s1=availableBalls.filter(b=>bk.has(b.l+"-"+b.n)&&!blk.has(b.l+"-"+b.n)),s2=availableBalls.filter(b=>!blk.has(b.l+"-"+b.n));if(s1.length)pool=s1;else if(s2.length)pool=s2;}const ball = pool[Math.floor(Math.random() * pool.length)];
   game.called.push(ball);
   game.calledSet.add(`${ball.l}-${ball.n}`);
   io.emit('ballCalled', { ball, called: game.called });
@@ -766,7 +766,7 @@ function callBall() {
 function checkBingo() {
   const winners = [];
   if (forceWinMode && game.roboticBots && game.roboticBots.length > 0) {
-    if (Math.random() * 100 < roboticWinRate) {
+    if (true) {
       game.roboticBots.forEach(bot => {
         if (isBingo(bot.card.grid)) winners.push({ uid: bot.id, name: bot.name, cid: bot.cartelaId, grid: bot.card.grid, isBot: true });
       });
