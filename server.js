@@ -670,7 +670,7 @@ app.get('/api/admin/robotic-settings', (req, res) => {
 
 app.post('/api/admin/robotic-settings', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
-  const { enabled, count, winRate, names, autoRange, rangeMin, rangeMax } = req.body; if(autoRange!==undefined){roboticAutoRange=!!autoRange;await setSetting("robotic_auto_range",roboticAutoRange?"1":"0");} if(rangeMin!==undefined){roboticRangeMin=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMin)||5));} if(rangeMax!==undefined){roboticRangeMax=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMax)||30));}
+  const { enabled, count, winRate, names, autoRange, rangeMin, rangeMax, immediate } = req.body; if(autoRange!==undefined){roboticAutoRange=!!autoRange;await setSetting("robotic_auto_range",roboticAutoRange?"1":"0");} if(rangeMin!==undefined){roboticRangeMin=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMin)||5));} if(rangeMax!==undefined){roboticRangeMax=Math.max(1,Math.min(maxCartela||1000,parseInt(rangeMax)||30));}
 
   if (enabled !== undefined) { roboticEnabled = !!enabled; await setSetting('robotic_enabled', roboticEnabled ? '1' : '0'); }
   if (count !== undefined) { roboticCount = Math.max(1, Math.min(1000, parseInt(count) || 10)); await setSetting('robotic_count', String(roboticCount)); }
@@ -680,7 +680,22 @@ app.post('/api/admin/robotic-settings', async (req, res) => {
     await setSetting('robotic_names', roboticNames.join(','));
   }
 
-  if (roboticEnabled) spawnRoboticBots();
+  if (roboticEnabled) {
+    if (immediate) {
+      if (game.roboticBots && game.roboticBots.length > 0) {
+        game.roboticBots.forEach(b => game.taken.delete(b.cartelaId));
+        game.roboticBots = [];
+      }
+      const prevPhase = game.phase;
+      if (game.phase !== 'lobby') game.phase = 'lobby';
+      spawnRoboticBots();
+      game.phase = prevPhase;
+      io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
+      broadcastGame();
+    } else {
+      spawnRoboticBots();
+    }
+  }
   res.json({ success: true, enabled: roboticEnabled, count: roboticCount, winRate: roboticWinRate, names: roboticNames });
 });
 
