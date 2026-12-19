@@ -269,7 +269,7 @@ bot.on('message', async (msg) => {
       sendMessageSafe(chatId, '🛠 Support\n\nለማንኛውም እርዳታ ወይም ጥያቄ ከታች ያለውን ሊንክ ይጫኑ፦', { 
         reply_markup: { 
           inline_keyboard: [[
-            { text: '📞 Contact Support', url: `https://t.me/${helpTg || 'Lucky_bingos_officals'}` }
+            { text: '📞 Contact Support', url: "https://t.me/share/url?url=" + encodeURIComponent(refLink) + "&text=" + encodeURIComponent("🎁 Lucky Bingo ይቀላቀሉ እና +" + invite.newUserBonus + " Birr ነፃ ቦነስ ያግኙ!") }
           ]] 
         } 
       });
