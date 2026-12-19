@@ -488,7 +488,7 @@
               <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(15)">+15</button>
             </div>
           </div>
-          <div class="setting-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #334155;"><span style="font-size:12px;">🔄 Auto Range (From - To)</span><div style="display:flex;align-items:center;gap:4px;"><input type="number" id="liveBotRangeMin" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="5" min="1" max="1000" onchange="saveLiveBotCount()"><span style="font-size:11px;">to</span><input type="number" id="liveBotRangeMax" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="30" min="1" max="1000" onchange="saveLiveBotCount()"><label class="toggle-switch" style="transform:scale(0.8);"><input type="checkbox" id="liveBotAutoRangeToggle" onclick="saveLiveBotCount()"><span class="toggle-slider"></span></label></div></div><div id="liveBotCountStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
+          <div class="setting-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #334155;"><span style="font-size:12px;">🔄 Auto Range (From - To)</span><div style="display:flex;align-items:center;gap:4px;"><input type="number" id="liveBotRangeMin" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="5" min="1" max="1000" onchange="saveLiveBotCount()"><span style="font-size:11px;">to</span><input type="number" id="liveBotRangeMax" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="30" min="1" max="1000" onchange="saveLiveBotCount()"><button onclick="applyAutoRangeNow()" style="background:#10b981;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;">Set</button><label class="toggle-switch" style="transform:scale(0.8);"><input type="checkbox" id="liveBotAutoRangeToggle" onclick="saveLiveBotCount()"><span class="toggle-slider"></span></label></div></div><div id="liveBotCountStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
         </div>
       </div>
 
@@ -1836,12 +1836,13 @@
       saveLiveBotCount();
     }
 
-    function saveLiveBotCount() {
+    function applyAutoRangeNow() { const tg=document.getElementById('liveBotAutoRangeToggle'); if(tg) tg.checked=true; saveLiveBotCount(true); }
+    function saveLiveBotCount(immediate = false) {
       const count = parseInt(document.getElementById('liveBotCountInput').value) || 10;
       fetch('/api/admin/robotic-settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
-        body: JSON.stringify({ count, rangeMin: parseInt(document.getElementById("liveBotRangeMin")?.value)||5, rangeMax: parseInt(document.getElementById("liveBotRangeMax")?.value)||30, autoRange: !!document.getElementById("liveBotAutoRangeToggle")?.checked })
+        body: JSON.stringify({ count, rangeMin: parseInt(document.getElementById("liveBotRangeMin")?.value)||5, rangeMax: parseInt(document.getElementById("liveBotRangeMax")?.value)||30, autoRange: !!document.getElementById("liveBotAutoRangeToggle")?.checked, immediate })
       }).then(res => res.json()).then(data => {
         if (data.success) {
           document.getElementById('liveBotCountStatus').innerText = `✅ Bot count set to ${data.count}`;
