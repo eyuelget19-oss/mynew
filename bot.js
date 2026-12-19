@@ -261,7 +261,16 @@ bot.on('message', async (msg) => {
     else if (text === '👥 Invite') {
       userSessions[userId] = null;
       const row = await User.findOne({ telegram_id: userId });
-      sendMessageSafe(chatId, `👥 Invite & Earn!\n\nወዳጅዎን ይጋብዙ እና ቦነስ ያግኙ!\n\n🎁 የእርስዎ Play Wallet: ${row ? row.playWallet : 0} Birr\n\nየእርስዎ ሊንክ፦\nhttps://t.me/bingotop_bot?start=${userId}`);
+      const invite = await getInviteSettings();
+      const invitedCount = await User.countDocuments({ referred_by: userId });
+      const refLink = 'https://' + 't.me/bingotop_bot?start=' + userId;
+      if (invite.enabled) {
+        const msg = '👥 Invite & Earn!\n\nወዳጅዎን ይጋብዙ እና ቦነስ ያግኙ!\n\n🎁 የመጋበዣ ቦነስ ሲስተም ክፍት ነው!\n• ወዳጅዎን ሲጋብዙ እርስዎ: +' + invite.referrerBonus + ' Birr\n• አዲሱ ተጋባዥ ሲመዘገብ: +' + invite.newUserBonus + ' Birr\n\n👥 እስካሁን የጋበዟቸው: ' + invitedCount + ' ሰዎች\n💰 የእርስዎ Play Wallet: ' + (row ? row.playWallet : 0) + ' Birr\n\nየእርስዎ ሊንክ፦\n' + refLink;
+        const shareUrl = 'https://' + 't.me/share/url?url=' + encodeURIComponent(refLink) + '&text=' + encodeURIComponent('🎁 Lucky Bingo ይቀላቀሉ እና +' + invite.newUserBonus + ' Birr ነፃ ቦነስ ያግኙ!');
+        sendMessageSafe(chatId, msg, { reply_markup: { inline_keyboard: [[{ text: '📤 Share Invite Link', url: shareUrl }]] } });
+      } else {
+        sendMessageSafe(chatId, '👥 Invite Friends\n\n⚠️ የመጋበዣ ቦነስ ሲስተም ለጊዜው ዝግ ነው።\n\n👥 እስካሁን የጋበዟቸው: ' + invitedCount + ' ሰዎች\nየእርስዎ ሊንክ፦\n' + refLink);
+      }
     }
     else if (text === '🛠 Support') {
       userSessions[userId] = null;
@@ -269,7 +278,7 @@ bot.on('message', async (msg) => {
       sendMessageSafe(chatId, '🛠 Support\n\nለማንኛውም እርዳታ ወይም ጥያቄ ከታች ያለውን ሊንክ ይጫኑ፦', { 
         reply_markup: { 
           inline_keyboard: [[
-            { text: '📞 Contact Support', url: "https://t.me/share/url?url=" + encodeURIComponent(refLink) + "&text=" + encodeURIComponent("🎁 Lucky Bingo ይቀላቀሉ እና +" + invite.newUserBonus + " Birr ነፃ ቦነስ ያግኙ!") }
+            { text: '📞 Contact Support', url: 'https://' + 't.me/' + (helpTg || '@eyuel19').replace('@', '') }
           ]] 
         } 
       });
