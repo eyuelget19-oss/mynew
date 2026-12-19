@@ -37,7 +37,7 @@ const userSchema = new mongoose.Schema({
   winWallet: { type: Number, default: 0 },
   referred_by: { type: String, default: null },
   is_active: { type: Number, default: 1 },
-  permit: { type: Number, default: 0 },
+  permit: { type: Number, default: 0 }, is_agent: { type: Number, default: 0 }, agent_bonus_type: { type: String, default: "percent" }, agent_bonus_value: { type: Number, default: 10 }, agent_wallet: { type: String, default: "win" }, agent_note: { type: String, default: "" }, agent_earned: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now }
 });
 const User = mongoose.model('User', userSchema);
@@ -337,7 +337,7 @@ app.post('/api/admin/process-transaction', async (req, res) => {
         await User.updateOne({ telegram_id }, { $inc: { playWallet: amount } });
         sendTelegramMessage(telegram_id, `✅ የ ${amount} Birr ዲፖዚት ተቀባይነት አግኝቷል!`);
       }
-        } else if (type === 'withdraw') {
+        const cnt=await Transaction.countDocuments({telegram_id,type:"deposit",status:"approved"});if(cnt===1){const du=await User.findOne({telegram_id}).lean();if(du&&du.referred_by){const ag=await User.findOne({telegram_id:du.referred_by,is_agent:1}).lean();if(ag){const c=ag.agent_bonus_type==="fixed"?(ag.agent_bonus_value||0):((amount*(ag.agent_bonus_value||0))/100);if(c>0){const wc=ag.agent_wallet==="play"?"playWallet":"winWallet";await User.updateOne({telegram_id:ag.telegram_id},{$inc:{[wc]:c,agent_earned:c}});sendTelegramMessage(ag.telegram_id,"🕵️ Agent ቦነስ! +"+c.toFixed(2)+" Birr ንብሮት መጥቶልዎታል!");}}}} } else if (type === 'withdraw') {
       const updated = await User.findOneAndUpdate(
         { telegram_id, winWallet: { $gte: amount } },
         { $inc: { winWallet: -amount } }
@@ -461,6 +461,7 @@ app.post('/api/admin/direct-message', (req, res) => {
   res.json({ success: true });
 });
 
+app.get("/api/admin/agents",async(req,res)=>{if(req.headers.authorization!==ADMIN_SECRET_CODE)return res.status(401).json({error:"Unauthorized"});const agents=await User.find({is_agent:1}).lean();const allUsers=await User.find().select("telegram_id username referred_by").lean();const deps=await Transaction.find({type:"deposit",status:"approved"}).sort({created_at:1}).lean();const fMap=new Map();for(const tx of deps)if(!fMap.has(tx.telegram_id))fMap.set(tx.telegram_id,tx.amount||0);let ti=0,td=0,tc=0;const roster=agents.map(ag=>{const inv=allUsers.filter(u=>u.referred_by===ag.telegram_id);let dc=0,fv=0;for(const u of inv)if(fMap.has(u.telegram_id)){dc++;fv+=fMap.get(u.telegram_id);}ti+=inv.length;td+=dc;tc+=(ag.agent_earned||0);return{telegram_id:ag.telegram_id,username:ag.username||"Agent",phone:ag.phone||"",bonusType:ag.agent_bonus_type||"percent",bonusValue:ag.agent_bonus_value||10,wallet:ag.agent_wallet||"win",note:ag.agent_note||"",invited:inv.length,depositors:dc,firstDepVolume:fv,earned:ag.agent_earned||0};});res.json({stats:{activeAgents:agents.length,totalInvites:ti,firstTimeDepositors:td,totalCommissions:tc},roster});});app.post("/api/admin/assign-agent",async(req,res)=>{if(req.headers.authorization!==ADMIN_SECRET_CODE)return res.status(401).json({error:"Unauthorized"});const{query,bonusType,bonusValue,wallet,note}=req.body;const q=String(query||"").trim().replace(/^@/,"");if(!q)return res.status(400).json({error:"Enter User ID, Phone, or Username"});const u=await User.findOne({$or:[{telegram_id:q},{phone:q},{username:new RegExp(""+q+"$","i")}]});if(!u)return res.status(404).json({error:"Player not found"});await User.updateOne({telegram_id:u.telegram_id},{$set:{is_agent:1,agent_bonus_type:bonusType==="fixed"?"fixed":"percent",agent_bonus_value:parseFloat(bonusValue)||10,agent_wallet:wallet==="play"?"play":"win",agent_note:String(note||"").trim()}});sendTelegramMessage(u.telegram_id,"🕵️ እንኳን ደስ አለዎት! የAgent ኃላፊነት ተሰጥቶዎታል።");res.json({success:true});});
 app.post('/api/admin/promote-agent', async (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const { telegram_id, is_agent } = req.body;
