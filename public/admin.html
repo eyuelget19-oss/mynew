@@ -315,13 +315,15 @@
       </div>
 
       <div id="playersTab" class="tab-content hidden">
-        <div class="section-title">👥 Players List</div>
-        
-        <div class="search-container">
-          <input type="text" id="searchPlayerInput" class="search-input" placeholder="🔍 Search by Name, ID, Phone, or Referrer..." onkeyup="filterPlayers()">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">👥 User Directory</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="userDirCountBtn" style="background:#1e293b;color:#fbbf24;border:1px solid #334155;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:bold;">Players: 0 / 100</span>
+            <button onclick="refreshCurrentTab(this)" style="background:#3b82f6;color:#fff;border:none;padding:3px 9px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:10px;">🔄 Refresh</button>
+          </div>
         </div>
-
-        <div id="usersListContainer" class="player-grid"></div>
+        <div class="search-container"><input type="text" id="searchPlayerInput" class="search-input" placeholder="🔍 Search by ID, Phone Number, or User Name..." onkeyup="filterPlayers()"></div>
+        <div class="table-container"><table><thead><tr><th>Name</th><th>ID</th><th>Phone</th><th>Play Wallet</th><th>Win Wallet</th><th>Deposit Status</th><th>Manage</th></tr></thead><tbody id="usersListContainer"></tbody></table></div>
       </div>
 
       <div id="depositsTab" class="tab-content hidden">
