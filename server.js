@@ -430,6 +430,10 @@ app.get('/api/admin/user-details/:id', async (req, res) => {
     totalDeposited,
     totalWithdrawn,
     depositCount: depTxs.length,
+    totalGames: totalGames || 0,
+    totalDeposited,
+    totalWithdrawn,
+    depositCount: depTxs.length,
     referred_by: user.referred_by,
     referrer_username: refName,
     referrer_phone: refPhone,
@@ -454,6 +458,13 @@ app.delete('/api/admin/delete-user/:id', async (req, res) => {
 app.post('/api/admin/direct-message', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   sendTelegramMessage(req.body.telegram_id, req.body.message);
+  res.json({ success: true });
+});
+
+app.post('/api/admin/promote-agent', async (req, res) => {
+  if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
+  const { telegram_id, is_agent } = req.body;
+  await User.updateOne({ telegram_id }, { $set: { is_agent: is_agent ? 1 : 0 } });
   res.json({ success: true });
 });
 
