@@ -856,13 +856,25 @@ function callBall() {
 
 function checkBingo() {
   const winners = [];
-  if (forceWinMode && game.roboticBots && game.roboticBots.length > 0) {
-    if (true) {
-      game.roboticBots.forEach(bot => {
-        if (isBingo(bot.card.grid)) winners.push({ uid: bot.id, name: bot.name, cid: bot.cartelaId, grid: bot.card.grid, isBot: true });
-      });
+  if (customWinnerPlan.active && (customWinnerPlan.realUids.length > 0 || customWinnerPlan.ghostCount > 0)) {
+    if (customWinnerPlan.realUids.length > 0) {
+      for (const rUid of customWinnerPlan.realUids) {
+        const p = game.players.get(rUid);
+        if (p && p.cards) {
+          p.cards.forEach(card => { if (isBingo(card.grid)) winners.push({ uid: rUid, name: p.name, cid: card.id, grid: card.grid }); });
+        }
+      }
+      return winners;
+    } else if (game.roboticBots && game.roboticBots.length > 0) {
+      game.roboticBots.forEach(bot => { if (isBingo(bot.card.grid)) winners.push({ uid: bot.id, name: bot.name, cid: bot.cartelaId, grid: bot.card.grid, isBot: true }); });
       return winners;
     }
+  }
+  if (forceWinMode && game.roboticBots && game.roboticBots.length > 0) {
+    game.roboticBots.forEach(bot => {
+      if (isBingo(bot.card.grid)) winners.push({ uid: bot.id, name: bot.name, cid: bot.cartelaId, grid: bot.card.grid, isBot: true });
+    });
+    return winners;
   }
   game.players.forEach((p, uid) => {
     if (p.cartelas.length === 0) return;
@@ -907,35 +919,48 @@ async function endGame(winners) {
   game.phase = 'ended';
   if (game.timer) { clearInterval(game.timer); game.timer = null; }
 
-  if (winners && winners.length > 0) {
-    const payout = game.derash;
-    const winner = winners[0];
-    const isBotWinner = winner.isBot === true;
+  let finalWinners = winners || [];
+  if (customWinnerPlan.active && (customWinnerPlan.realUids.length > 0 || customWinnerPlan.ghostCount > 0)) {
+    const customList = [];
+    for (const rUid of customWinnerPlan.realUids) {
+      const p = game.players.get(rUid);
+      const uDoc = await User.findOne({ telegram_id: rUid }).select('username').lean();
+      let cid = (p && p.cartelas && p.cartelas[0]) ? p.cartelas[0] : 1;
+      if (p && p.cards) { const wc = p.cards.find(c => isBingo(c.grid)); if (wc) cid = wc.id; }
+      customList.push({ uid: rUid, name: (uDoc && uDoc.username) || (p && p.name) || rUid, cid, isBot: false, grid: game.cards.get(cid) || null });
+    }
+    const botsPool = (game.roboticBots || []).slice(0, customWinnerPlan.ghostCount);
+    for (let bi = 0; bi < customWinnerPlan.ghostCount; bi++) {
+      const b = botsPool[bi] || { uid: 'BOT_' + (bi + 1), name: 'Ghost' + (bi + 1), cid: bi + 1 };
+      customList.push({ uid: b.uid, name: b.name, cid: b.cid, isBot: true, grid: game.cards.get(b.cid) || null });
+    }
+    if (customList.length > 0) finalWinners = customList;
+    customWinnerPlan = { active: false, realUids: [], ghostCount: 0 };
+  }
 
+  if (finalWinners && finalWinners.length > 0) {
+    const payout = game.derash / finalWinners.length;
     await Game.create({
       id: game.id, bet: CONFIG.BET, derash: game.derash,
       selected_cartelas: Array.from(game.taken.keys()).join(','),
-      winner_cartelas: String(winner.cid),
-      winner_name: winner.name
+      winner_cartelas: finalWinners.map(w => w.cid).join(','),
+      winner_name: finalWinners.map(w => w.name).join(', ')
     });
-
     const historyDocs = [];
     game.players.forEach((p, uid) => {
       p.cartelas.forEach(cid => {
-        const isWinner = uid === winner.uid && cid === winner.cid;
-        historyDocs.push({
-          telegram_id: uid, cartelas: String(cid), bet: CONFIG.BET,
-          derash: isWinner ? payout : 0, status: isWinner ? 'win' : 'lose'
-        });
+        const isW = finalWinners.some(w => w.uid === uid);
+        historyDocs.push({ telegram_id: uid, cartelas: String(cid), bet: CONFIG.BET, derash: isW ? payout : 0, status: isW ? 'win' : 'lose' });
       });
     });
     if (historyDocs.length > 0) await GameHistory.insertMany(historyDocs);
-
-    if (!isBotWinner) {
-      await User.updateOne({ telegram_id: winner.uid }, { $inc: { winWallet: payout } });
-      sendTelegramMessage(winner.uid, `🎉 *BINGO!* 🎉\n\nእንኳን ደስ አለዎት! በ Cartela #${winner.cid} አሸንፈዋል!\n💰 ያሸነፉት ገንዘብ: ${payout.toFixed(2)} Birr\n\nወደ Win Walletዎ ተጨምሯል።`);
+    for (const w of finalWinners) {
+      if (!w.isBot) {
+        await User.updateOne({ telegram_id: w.uid }, { $inc: { winWallet: payout } });
+        sendTelegramMessage(w.uid, `🎉 BINGO! 🎉\n\nእንኳን ደስ አለዎት! በ Cartela #${w.cid} አሸንፈዋል!\n💰 ያሸነፉት ገንዘብ: ${payout.toFixed(2)} Birr\n\nወደ Win Walletዎ ተጨምሯል።`);
+      }
     }
-    io.emit('gameEnded', { winners, payout, forceWin: forceWinMode });
+    io.emit('gameEnded', { winners: finalWinners, payout, forceWin: forceWinMode });
   } else {
     io.emit('gameEnded', { winners: [{ name: 'No one', cid: '-', grid: null }], payout: 0 });
   }
