@@ -1575,7 +1575,7 @@ function loadLeaderboard() {
       });
     }
 
-    function gameControl(action) {
+    function gameControl(action) { if (action === 'start') { const fw=document.getElementById('forceWinToggle'); if(fw) fw.checked=true; const ar=document.getElementById('liveBotAutoRangeToggle'); if(ar) ar.checked=true; setTimeout(()=>{ loadForceWinStatus(); loadLiveBotCount(); }, 500); }
       fetch('/api/admin/game-control', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': adminCode },
