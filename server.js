@@ -977,18 +977,19 @@ io.on('connection', (socket) => {
       if (invEnabled === '1') {
         const refBonus = await getSetting('invite_referrer_bonus');
         const newBonus = await getSetting('invite_newuser_bonus');
-        await User.create({ telegram_id: userId, username, playWallet: parseInt(newBonus) || 10 });
+        await User.create({ telegram_id: userId, username: cleanUname, playWallet: 10 });
         socket.emit('init', { userId, game: getPublicGame(), myCartelas: [] });
         socket.emit('maxCartelaUpdate', { max: maxCartela });
         socket.emit('userData', { winWallet: 0, playWallet: parseInt(newBonus) || 10, phone: 'Not set', gamesWon: 0, totalInvite: 0, totalEarning: 0 });
       } else {
-        await User.create({ telegram_id: userId, username, playWallet: 10 });
+        await User.create({ telegram_id: userId, username: cleanUname, playWallet: 10 });
         socket.emit('init', { userId, game: getPublicGame(), myCartelas: [] });
         socket.emit('maxCartelaUpdate', { max: maxCartela });
         socket.emit('userData', { winWallet: 0, playWallet: 10, phone: 'Not set', gamesWon: 0, totalInvite: 0, totalEarning: 0 });
       }
     } else {
       const profUpd = {}; if (cleanUname && cleanUname !== 'user' && (!row.username || row.username === 'user' || row.username === 'User')) profUpd.username = cleanUname; if (!row.referred_by && refId) profUpd.referred_by = refId; if (Object.keys(profUpd).length > 0) await User.updateOne({ telegram_id: userId }, { $set: profUpd });
+      if (cleanUname && cleanUname !== 'user' && (!row.username || row.username === 'user' || row.username === 'User')) { await User.updateOne({ telegram_id: userId }, { $set: { username: cleanUname } }); }
       if (row.is_active === 0) {
         socket.emit('error', '⚠️ Your account has been deactivated. Please contact support.');
         return;
@@ -1010,6 +1011,7 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('savePhone', async ({ userId, phone }) => { if (!userId || !phone || String(userId).startsWith('demo_')) return; await User.updateOne({ telegram_id: String(userId) }, { $set: { phone: String(phone) } }); });
   socket.on('savePhone', async ({ userId, phone }) => { if (!userId || !phone || String(userId).startsWith('demo_')) return; await User.updateOne({ telegram_id: String(userId) }, { $set: { phone: String(phone) } }); });
   socket.on('getUserData', async (uid) => {
     const row = await User.findOne({ telegram_id: uid });
