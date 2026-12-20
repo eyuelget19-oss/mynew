@@ -228,6 +228,8 @@ bot.on('message', async (msg) => {
       });
     } 
     else if (text === '📝 Register') {
+      const regUname = msg.from.username || [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'user';
+      await User.updateOne({ telegram_id: userId }, { $setOnInsert: { telegram_id: userId, playWallet: 10 }, $set: { username: regUname } }, { upsert: true });
       userSessions[userId] = null;
       const row = await User.findOne({ telegram_id: userId });
       if (row && row.phone) {
