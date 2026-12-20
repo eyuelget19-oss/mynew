@@ -375,87 +375,74 @@
       </div>
 
       <div id="controlTab" class="tab-content hidden">
-        <div class="stats-grid">
-          <div class="stat-card">
-            <h3>GAME PHASE</h3>
-            <p id="gamePhaseDisplay2" class="green">WAITING</p>
-          </div>
-          <div class="stat-card">
-            <h3>LAST CALL</h3>
-            <p id="lastCallDisplay2" class="yellow">-</p>
-          </div>
-          <div class="stat-card">
-            <h3>CARDS TAKEN</h3>
-            <p id="cardsTakenDisplay2" class="white">0</p>
-          </div>
-          <div class="stat-card">
-            <h3>DERASH</h3>
-            <p id="derashDisplay2" class="yellow">0 Birr</p>
-          </div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-card-title">🎮 Game Controls</div>
-          <div class="control-buttons">
-            <button class="control-btn btn-start" onclick="gameControl('start')">▶️ Start (New Game)</button>
-            <button class="control-btn btn-stop" onclick="gameControl('stop')">⏸️ Stop (Pause All)</button>
-          </div>
-          
-          <div class="speed-control-row" style="margin-top:10px;">
-            <select id="speedSelect" class="setting-input" onchange="changeSpeedManual(this.value)">
-              <option value="5000">Speed 5s</option>
-              <option value="4000">Speed 4s</option>
-              <option value="3000">Speed 3s</option>
-              <option value="2000">Speed 2s</option>
-              <option value="1000">Speed 1s</option>
-            </select>
-            <button class="control-btn btn-auto active" id="autoBtn" onclick="toggleAuto()" style="background:#10b981; margin-bottom:0;">
-              🤖 Auto: ON
-            </button>
-          </div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-card-title">📢 Manual Ball Call</div>
-          <div class="permit-box">
-            <input type="text" id="manualBallInput" class="setting-input" placeholder="Format: B - 10">
-            <button class="btn-send" style="margin-top:10px; background:#fbbf24; color:#000;" onclick="manualCall()">📢 CALL</button>
-            <div id="manualCallStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
-          </div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-card-title">💀 Force Win Control</div>
-          <div class="setting-row">
-            <span>Force Win (Robotic Bots Only)</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="forceWinToggle" onclick="toggleForceWin()">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div id="forceWinStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-card-title">🤖 Robotic/Ghost Bot Count</div>
-          <div class="setting-row">
-            <span>Number of Bots</span>
-            <div class="bot-count-controls">
-              <button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-15)">-15</button>
-              <button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-10)">-10</button>
-              <button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-5)">-5</button>
-              <button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-1)">-1</button>
-              <input type="number" id="liveBotCountInput" class="setting-input" style="width:70px; padding:6px; text-align:center;" value="10" min="1" max="1000" onchange="saveLiveBotCount()">
-              <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(1)">+1</button>
-              <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(5)">+5</button>
-              <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(10)">+10</button>
-              <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(15)">+15</button>
-            </div>
-          </div>
-          <div class="setting-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #334155;"><span style="font-size:12px;">🔄 Auto Range (From - To)</span><div style="display:flex;align-items:center;gap:4px;"><input type="number" id="liveBotRangeMin" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="5" min="1" max="1000" onchange="saveLiveBotCount()"><span style="font-size:11px;">to</span><input type="number" id="liveBotRangeMax" class="setting-input" style="width:52px;padding:3px;font-size:11px;text-align:center;" value="30" min="1" max="1000" onchange="saveLiveBotCount()"><button onclick="applyAutoRangeNow()" style="background:#10b981;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;">Set</button><label class="toggle-switch" style="transform:scale(0.8);"><input type="checkbox" id="liveBotAutoRangeToggle" onclick="saveLiveBotCount()"><span class="toggle-slider"></span></label></div></div><div id="liveBotCountStatus" style="margin-top: 5px; font-size: 11px; color: #9ca3af; text-align: center;"></div>
-        </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-bottom:12px;">
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">ROOM</div><div id="roomBetDisplay2" style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:4px;">Classic 10 ETB</div></div>
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">PHASE</div><div id="gamePhaseDisplay2" style="font-size:14px;font-weight:bold;color:#10b981;margin-top:4px;">WAITING</div></div>
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">CARTELA SELECTION TIMER</div><div id="selectionTimerDisplay2" style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:4px;">Waiting</div></div>
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">CALLS / LAST</div><div style="font-size:14px;font-weight:bold;color:#38bdf8;margin-top:4px;"><span id="callsCountDisplay2">0</span> / <span id="lastCallDisplay2">-</span></div></div>
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">CARDS SOLD / DERASH</div><div style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:4px;"><span id="cardsTakenDisplay2">0</span> / <span id="derashDisplay2">0 Birr</span></div></div>
+  </div>
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin-bottom:12px;">
+    <div style="font-size:13px;font-weight:bold;color:#fbbf24;margin-bottom:10px;">🎛️ Room Controls:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+      <button class="control-btn btn-start" style="margin:0;padding:7px 12px;font-size:11px;" onclick="gameControl('start')">▶️ Start Round</button>
+      <button class="control-btn btn-stop" style="margin:0;padding:7px 12px;font-size:11px;" onclick="gameControl('stop')">⏹️ Stop / Reset</button>
+      <input type="text" id="manualBallInput" class="setting-input" style="width:75px;padding:6px;font-size:11px;text-align:center;" placeholder="1-75">
+      <button onclick="manualCall()" style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:7px 10px;font-size:11px;font-weight:bold;cursor:pointer;">📢 Call Number</button>
+      <select id="speedSelect" class="setting-input" style="width:105px;padding:6px;font-size:11px;" onchange="changeSpeedManual(this.value)"><option value="5000">Speed 5s</option><option value="4000">Speed 4s</option><option value="3000">Speed 3s</option><option value="2000">Speed 2s</option><option value="1000">Speed 1s</option></select>
+    </div>
+    <div id="manualCallStatus" style="font-size:10px;color:#9ca3af;margin-bottom:6px;"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid #1e293b;margin-bottom:10px;">
+      <button class="control-btn btn-auto active" id="autoBtn" onclick="toggleAuto()" style="background:#10b981;margin:0;padding:6px 12px;font-size:11px;">🤖 Auto: ON</button>
+      <label style="display:flex;align-items:center;gap:6px;background:#1e293b;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:bold;color:#10b981;cursor:pointer;">⚡ Force Win:<input type="checkbox" id="forceWinToggle" onclick="toggleForceWin()"></label><span id="forceWinStatus" style="font-size:10px;color:#9ca3af;"></span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-bottom:10px;border-bottom:1px solid #1e293b;margin-bottom:10px;">
+      <span style="font-size:11px;color:#9ca3af;">🎰 Cartela Pool:</span>
+<button onclick="setPoolQuick(100)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">100</button><button onclick="setPoolQuick(200)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">200</button><button onclick="setPoolQuick(400)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">400</button><button onclick="setPoolQuick(600)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">600</button><button onclick="setPoolQuick(800)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">800</button><button onclick="setPoolQuick(1000)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">1000</button>
+<input type="number" id="cartelaPoolInput" value="600" style="width:58px;background:#1e293b;border:1px solid #334155;color:#fff;padding:4px;border-radius:4px;font-size:11px;text-align:center;"><button onclick="applyCartelaPoolNow()" style="background:#3b82f6;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:11px;font-weight:bold;cursor:pointer;">✓ Set Pool</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px;">
+      <span style="font-size:11px;color:#cbd5e1;font-weight:bold;">👻 Ghost Bots:</span>
+      <button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-15)">-15</button><button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-10)">-10</button><button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-5)">-5</button><button style="padding:2px 5px;font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(-1)">-1</button>
+      <input type="number" id="liveBotCountInput" class="setting-input" style="width:56px;padding:4px;font-size:11px;text-align:center;" value="10" min="1" max="1000" onchange="saveLiveBotCount()">
+      <button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(1)">+1</button><button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(5)">+5</button><button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(10)">+10</button><button style="padding:2px 5px;font-size:10px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="adjustBotCountLive(15)">+15</button>
+      <button onclick="setFixedBotsNow()" style="background:#eab308;color:#000;border:none;border-radius:5px;padding:4px 9px;font-size:10px;font-weight:bold;cursor:pointer;">🔒 Set Fixed</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-bottom:10px;border-bottom:1px solid #1e293b;margin-bottom:10px;">
+      <span style="font-size:11px;color:#38bdf8;">🔄 Auto Range:</span><input type="number" id="liveBotRangeMin" class="setting-input" style="width:50px;padding:3px;font-size:11px;text-align:center;" value="5" onchange="saveLiveBotCount()"><span style="font-size:11px;">to</span><input type="number" id="liveBotRangeMax" class="setting-input" style="width:50px;padding:3px;font-size:11px;text-align:center;" value="30" onchange="saveLiveBotCount()">
+      <button onclick="applyAutoRangeNow()" style="background:#10b981;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-size:10px;font-weight:bold;cursor:pointer;">🔀 Set Range</button>
+      <label class="toggle-switch" style="transform:scale(0.8);"><input type="checkbox" id="liveBotAutoRangeToggle" onclick="saveLiveBotCount()"><span class="toggle-slider"></span></label>
+      <div id="liveBotCountStatus" style="width:100%;font-size:10px;color:#9ca3af;"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+      <span style="font-size:11px;color:#fbbf24;">⏱️ Countdown:</span>
+<button onclick="setCdQuick(15)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">15</button><button onclick="setCdQuick(30)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">30</button><button onclick="setCdQuick(45)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">45</button><button onclick="setCdQuick(50)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">50</button><button onclick="setCdQuick(60)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">60</button><button onclick="setCdQuick(90)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">90</button>
+<input type="number" id="countdownInput2" value="50" style="width:50px;background:#1e293b;border:1px solid #334155;color:#fff;padding:4px;border-radius:4px;font-size:11px;text-align:center;"><button onclick="applyCdNow2()" style="background:#3b82f6;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:11px;font-weight:bold;cursor:pointer;">⏲️ Set Timer</button>
+    </div>
+  </div>
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:13px;font-weight:bold;color:#fbbf24;">🏆 Custom Round Winners & Pot Share</span><span id="cwModeBadge" style="background:#1e293b;color:#9ca3af;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:bold;">NORMAL MODE</span></div>
+    <div style="font-size:11px;color:#9ca3af;margin-bottom:10px;">Select 1+ real players and/or ghost winner count to share the pot.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;"><span style="color:#38bdf8;font-weight:bold;">👤 Real Players to Win (Active in Room)</span><span id="cwSelectedCount" style="color:#fbbf24;">0 selected</span></div>
+        <div id="cwActivePlayersList" style="max-height:90px;overflow-y:auto;font-size:11px;margin-bottom:6px;"></div>
+        <div style="display:flex;gap:4px;"><input type="text" id="cwManualUidInput" placeholder="Or add User ID manually..." style="flex:1;background:#1e293b;border:1px solid #334155;color:#fff;padding:5px 8px;border-radius:5px;font-size:11px;"><button onclick="addCwManualUid()" style="background:#fff;color:#000;border:none;border-radius:5px;padding:5px 8px;font-size:10px;font-weight:bold;cursor:pointer;">+ Add ID</button></div>
       </div>
-
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+        <div style="font-size:11px;color:#a78bfa;font-weight:bold;margin-bottom:6px;">👻 Ghost / Robot Winners Sharing the Pot</div>
+        <div style="display:flex;gap:4px;align-items:center;margin-bottom:10px;">
+<button onclick="setCwGhostQuick(0)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">0</button><button onclick="setCwGhostQuick(1)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">1</button><button onclick="setCwGhostQuick(2)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">2</button><button onclick="setCwGhostQuick(3)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">3</button><button onclick="setCwGhostQuick(4)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">4</button><button onclick="setCwGhostQuick(5)" style="background:#fff;color:#000;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:bold;cursor:pointer;">5</button>
+<input type="number" id="cwGhostCountInput" value="0" min="0" max="20" style="width:46px;background:#1e293b;border:1px solid #334155;color:#fff;padding:4px;border-radius:4px;font-size:11px;text-align:center;"></div>
+        <div style="display:flex;gap:6px;"><button onclick="activateWinnerPlan()" style="flex:1;background:#10b981;color:#fff;border:none;border-radius:6px;padding:7px;font-size:11px;font-weight:bold;cursor:pointer;">✅ Activate Winner Plan</button><button onclick="clearWinnerPlan()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:7px 10px;font-size:11px;font-weight:bold;cursor:pointer;">✕ Clear</button></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <button onclick="showTab('activePlayersTab')" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:10px;font-size:12px;font-weight:bold;cursor:pointer;">👥 Go to Live Players Tab</button>
+    <button onclick="showTab('liveCartelasTab')" style="background:#eab308;color:#000;border:none;border-radius:8px;padding:10px;font-size:12px;font-weight:bold;cursor:pointer;">🏆 Go to Live Cartelas Tab</button>
+  </div>
+</div>
       <div id="activePlayersTab" class="tab-content hidden">
         <div class="section-title">🟢 Live/Active Players</div>
         <div class="live-header">
@@ -914,7 +901,7 @@
       if(tabId === 'activePlayersTab') { loadActivePlayersTab(); }
       if(tabId === 'liveCartelasTab') { loadLiveCartelas(); }
       if(tabId === 'roboticTab') { loadRoboticSettings(); }
-      if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); loadCustomWinnersPlan(); }
+      if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); loadCustomWinnersPlan(); loadCustomWinnersPlan(); }
     }
 
     function login() {
@@ -1801,8 +1788,7 @@ function loadLeaderboard() {
       saveLiveBotCount();
     }
 
-    let cwSelectedUids=new Set();function setPoolQuick(v){document.getElementById("cartelaPoolInput").value=v;}function applyCartelaPoolNow(){const max_cartela=parseInt(document.getElementById("cartelaPoolInput").value)||600;fetch("/api/admin/settings",{method:"POST",headers:{"Content-Type":"application/json","Authorization":adminCode},body:JSON.stringify({max_cartela,countdown:currentCountdown||50})}).then(r=>r.json()).then(d=>{if(d.success)alert("Cartela pool set to "+max_cartela);});}function setCdQuick(v){document.getElementById("countdownInput2").value=v;}function applyCdNow2(){const countdown=parseInt(document.getElementById("countdownInput2").value)||50;fetch("/api/admin/settings",{method:"POST",headers:{"Content-Type":"application/json","Authorization":adminCode},body:JSON.stringify({max_cartela:currentMax||600,countdown})}).then(r=>r.json()).then(d=>{if(d.success)alert("Countdown set to "+countdown+"s");});}function setFixedBotsNow(){const tg=document.getElementById("liveBotAutoRangeToggle");if(tg)tg.checked=false;saveLiveBotCount(true);}function setCwGhostQuick(n){document.getElementById("cwGhostCountInput").value=n;}function toggleCwUid(uid,chk){if(chk)cwSelectedUids.add(uid);else cwSelectedUids.delete(uid);document.getElementById("cwSelectedCount").innerText=cwSelectedUids.size+" selected";}function addCwManualUid(){const v=document.getElementById("cwManualUidInput").value.trim();if(!v)return;cwSelectedUids.add(v);document.getElementById("cwManualUidInput").value="";loadCustomWinnersPlan();}function loadCustomWinnersPlan(){fetch("/api/admin/custom-winners",{headers:{"Authorization":adminCode}}).then(r=>r.json()).then(d=>{if(d.active){d.realUids.forEach(u=>cwSelectedUids.add(u));document.getElementById("cwGhostCountInput").value=d.ghostCount||0;const b=document.getElementById("cwModeBadge");b.innerText="CUSTOM PLAN ACTIVE";b.style.background="rgba(16,185,129,0.2)";b.style.color="#10b981";}else{const b=document.getElementById("cwModeBadge");b.innerText="NORMAL MODE";b.style.background="#1e293b";b.style.color="#9ca3af";}const box=document.getElementById("cwActivePlayersList");const list=[...(d.activeRealPlayers||[])];cwSelectedUids.forEach(u=>{if(!list.find(x=>x.uid===u))list.push({uid:u,name:u,cartelas:[]});});box.innerHTML=list.length?list.map(p=>"<label style=display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer><input type=checkbox "+(cwSelectedUids.has(p.uid)?"checked":"")+" onchange=toggleCwUid('"+p.uid+"',this.checked)><span>"+p.name+" (#"+(p.cartelas[0]||p.uid)+")</span></label>").join(""):"<span style=color:#6b7280>No active real players in room</span>";document.getElementById("cwSelectedCount").innerText=cwSelectedUids.size+" selected";});}function activateWinnerPlan(){const ghostCount=parseInt(document.getElementById("cwGhostCountInput").value)||0;fetch("/api/admin/custom-winners",{method:"POST",headers:{"Content-Type":"application/json","Authorization":adminCode},body:JSON.stringify({active:true,realUids:Array.from(cwSelectedUids),ghostCount})}).then(r=>r.json()).then(d=>{if(d.success){alert("Winner Plan Activated!");loadCustomWinnersPlan();}});}function clearWinnerPlan(){cwSelectedUids.clear();document.getElementById("cwGhostCountInput").value=0;fetch("/api/admin/custom-winners",{method:"POST",headers:{"Content-Type":"application/json","Authorization":adminCode},body:JSON.stringify({active:false,realUids:[],ghostCount:0})}).then(r=>r.json()).then(d=>{if(d.success){alert("Cleared to Normal Mode");loadCustomWinnersPlan();}});}
-function applyAutoRangeNow() { const tg=document.getElementById('liveBotAutoRangeToggle'); if(tg) tg.checked=true; saveLiveBotCount(true); }
+    function applyAutoRangeNow() { const tg=document.getElementById('liveBotAutoRangeToggle'); if(tg) tg.checked=true; saveLiveBotCount(true); }
     function saveLiveBotCount(immediate = false) {
       const count = parseInt(document.getElementById('liveBotCountInput').value) || 10;
       fetch('/api/admin/robotic-settings', {
