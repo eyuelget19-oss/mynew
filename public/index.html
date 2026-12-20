@@ -985,7 +985,7 @@
       }
       matrixHtml += `</div></div><p style="font-size:10px;color:#94a3b8;">Check your wallet balance.</p>`;
       document.getElementById('modalContent').innerHTML = matrixHtml;
-      document.getElementById('winnerModal').style.display = 'flex';ex';
+      document.getElementById('winnerModal').style.display = 'flex';
       
       if (isMyWin) socket.emit('getUserData', userId);
     });
