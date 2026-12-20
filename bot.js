@@ -127,7 +127,7 @@ bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
         // Create new user
         await User.create({ 
           telegram_id: userId, 
-          username: msg.from.username || 'user', 
+          username: msg.from.username || [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'user', 
           playWallet: invite.newUserBonus, 
           referred_by: referredBy 
         });
@@ -136,7 +136,7 @@ bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
       } else {
         await User.create({ 
           telegram_id: userId, 
-          username: msg.from.username || 'user', 
+          username: msg.from.username || [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'user', 
           playWallet: 10, 
           referred_by: referredBy 
         });
@@ -164,7 +164,7 @@ bot.on('contact', async (msg) => {
   const chatId = msg.chat.id; 
   const userId = msg.from.id.toString(); 
   const phone = msg.contact.phone_number; 
-  const username = msg.from.username || 'user';
+  const username = msg.from.username || [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'user';
 
   if (msg.contact.user_id !== msg.from.id) {
     return sendMessageSafe(chatId, `⚠️ እባክዎ የራስዎን ስልክ ቁጥር ብቻ ያጋሩ!`, contactMenu);
@@ -176,7 +176,7 @@ bot.on('contact', async (msg) => {
       return sendMessageSafe(chatId, `⚠️ አስቀድመው ተመዝግበዋል!`, mainMenu);
     }
 
-    await User.updateOne({ telegram_id: userId }, { phone, username });
+    await User.updateOne({ telegram_id: userId }, { $set: { phone, username } }, { upsert: true });
     
     bot.sendMessage(chatId, `✅ ስልክ ቁጥርዎ በተከናወነ ሁኔታ ተመዝግቧል!`, {
       reply_markup: { remove_keyboard: true }
