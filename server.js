@@ -117,6 +117,7 @@ let maxCartela = 600;
 let countdownTimer = 50;
 let currentPhase = 'lobby';
 let forceWinMode = false;
+let customWinnerPlan = { active: false, realUids: [], ghostCount: 0 };
 let roboticEnabled = false;
 let roboticCount = 10, roboticAutoRange = false, roboticRangeMin = 5, roboticRangeMax = 30;
 let roboticWinRate = 100;
@@ -590,6 +591,7 @@ app.post('/api/admin/broadcast', async (req, res) => {
   res.json({ success: true });
 });
 
+app.get("/api/admin/custom-winners",async(req,res)=>{if(req.headers.authorization!==ADMIN_SECRET_CODE)return res.status(401).json({error:"Unauthorized"});const realPlayers=[];for(const[uid,p]of game.players.entries()){const u=await User.findOne({telegram_id:uid}).select("username").lean();realPlayers.push({uid,name:(u&&u.username)||p.name||uid,cartelas:p.cartelas});}res.json({...customWinnerPlan,activeRealPlayers:realPlayers});});app.post("/api/admin/custom-winners",(req,res)=>{if(req.headers.authorization!==ADMIN_SECRET_CODE)return res.status(401).json({error:"Unauthorized"});const{active,realUids,ghostCount}=req.body;customWinnerPlan={active:!!active,realUids:Array.isArray(realUids)?realUids.map(String):[],ghostCount:Math.max(0,parseInt(ghostCount)||0)};res.json({success:true,...customWinnerPlan});});
 app.get('/api/admin/current-ball', (req, res) => {
   if (req.headers.authorization !== ADMIN_SECRET_CODE) return res.status(401).json({ error: "Unauthorized" });
   const lastBall = game.called.length > 0 ? game.called[game.called.length - 1] : null;
