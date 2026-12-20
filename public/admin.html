@@ -901,7 +901,7 @@
       if(tabId === 'activePlayersTab') { loadActivePlayersTab(); }
       if(tabId === 'liveCartelasTab') { loadLiveCartelas(); }
       if(tabId === 'roboticTab') { loadRoboticSettings(); }
-      if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); loadCustomWinnersPlan(); loadCustomWinnersPlan(); }
+      if(tabId === 'controlTab') { loadForceWinStatus(); loadLiveBotCount(); loadCustomWinnersPlan(); if(!window._cwTimer) window._cwTimer=setInterval(()=>{ if(document.getElementById('controlTab')&&!document.getElementById('controlTab').classList.contains('hidden')) loadCustomWinnersPlan(); }, 3000); loadCustomWinnersPlan(); }
     }
 
     function login() {
