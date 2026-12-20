@@ -268,15 +268,7 @@
       
       <div id="dashboardTab" class="tab-content active">
         <div class="section-title">📊 Dashboard Statistics</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px;">
-          <div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL BOT USERS</div><div id="totalBotUsers" style="font-size:14px;font-weight:bold;color:#fff;margin-top:3px;">0</div></div>
-          <div style="background:#1e293b;border:1px solid #10b981;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">ACTIVE PLAYERS</div><div id="activePlayers" style="font-size:14px;font-weight:bold;color:#10b981;margin-top:3px;">0</div></div>
-          <div style="background:#1e293b;border:1px solid #f59e0b;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL PLAY WALLET</div><div id="totalPlayWallet" style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:3px;">0 Birr</div></div>
-          <div style="background:#1e293b;border:1px solid #22c55e;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL DEPOSIT</div><div id="totalDeposit" style="font-size:14px;font-weight:bold;color:#22c55e;margin-top:3px;">0 Birr</div></div>
-          <div style="background:#1e293b;border:1px solid #ef4444;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL WITHDRAWALS</div><div id="totalWithdraw" style="font-size:14px;font-weight:bold;color:#ef4444;margin-top:3px;">0 Birr</div></div>
-          <div style="background:#1e293b;border:1px solid #8b5cf6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">NET TOTAL</div><div id="netTotal" style="font-size:14px;font-weight:bold;color:#a78bfa;margin-top:3px;">0 Birr</div></div>
-        </div>
-        <div class="stats-grid">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px;"><div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL BOT USERS</div><div id="totalBotUsers" style="font-size:14px;font-weight:bold;color:#fff;margin-top:3px;">0</div></div><div style="background:#1e293b;border:1px solid #10b981;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">ACTIVE PLAYERS</div><div id="activePlayers" style="font-size:14px;font-weight:bold;color:#10b981;margin-top:3px;">0</div></div><div style="background:#1e293b;border:1px solid #f59e0b;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL PLAY WALLET</div><div id="totalPlayWallet" style="font-size:14px;font-weight:bold;color:#fbbf24;margin-top:3px;">0 Birr</div></div><div style="background:#1e293b;border:1px solid #06b6d4;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL WIN WALLET</div><div id="totalWinWallet" style="font-size:14px;font-weight:bold;color:#22d3ee;margin-top:3px;">0 Birr</div></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;"><div style="background:#1e293b;border:1px solid #22c55e;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL DEPOSIT</div><div id="totalDeposit" style="font-size:14px;font-weight:bold;color:#22c55e;margin-top:3px;">0 Birr</div></div><div style="background:#1e293b;border:1px solid #ef4444;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL WITHDRAWALS</div><div id="totalWithdraw" style="font-size:14px;font-weight:bold;color:#ef4444;margin-top:3px;">0 Birr</div><div style="background:#1e293b;border:1px solid #8b5cf6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">NET PROFITS</div><div id="netTotal" style="font-size:14px;font-weight:bold;color:#a78bfa;margin-top:3px;">0 Birr</div></div></div><div class="stats-grid">
           <div class="stat-card" style="border-color: #3b82f6;">
             <h3>Daily Deposit</h3>
             <p id="dailyDeposit" class="blue">0 Birr</p>
@@ -976,17 +968,17 @@
       fetch('/api/admin/data', { headers: { 'Authorization': adminCode } })
         .then(res => res.json())
         .then(data => {
-          let totalPlay = 0;
+          let totalPlay = 0, totalWin = 0;
           allUsers = data.users; allTxHistory = [...(data.pendingDeposits||[]),...(data.depHistory||[]),...(data.pendingWithdraws||[]),...(data.witHistory||[])];
           
           renderPlayersList(data.users);
 
-          data.users.forEach(u => { totalPlay += u.playWallet || 0; });
+          data.users.forEach(u => { totalPlay += u.playWallet || 0; totalWin += u.winWallet || 0; });
 
           if(document.getElementById('totalBotUsers')) document.getElementById('totalBotUsers').innerText = data.totalBotUsers;
           if(document.getElementById('activePlayers')) document.getElementById('activePlayers').innerText = data.activePlayers;
           if(document.getElementById('navPlayerCount')) document.getElementById('navPlayerCount').innerText = data.activePlayers;
-          if(document.getElementById('totalPlayWallet')) document.getElementById('totalPlayWallet').innerText = `${totalPlay.toFixed(2)} Birr`;
+          if(document.getElementById('totalPlayWallet')) document.getElementById('totalPlayWallet').innerText = `${totalPlay.toFixed(2)} Birr`; if(document.getElementById('totalWinWallet')) document.getElementById('totalWinWallet').innerText = `${totalWin.toFixed(2)} Birr`;
           
           if(document.getElementById('dailyDeposit')) document.getElementById('dailyDeposit').innerText = `${(data.dailyDeposit || 0).toFixed(2)} Birr`;
           if(document.getElementById('dailyWithdraw')) document.getElementById('dailyWithdraw').innerText = `${(data.dailyWithdraw || 0).toFixed(2)} Birr`;
