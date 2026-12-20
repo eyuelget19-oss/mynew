@@ -418,7 +418,9 @@
     if(window.Telegram){window.Telegram.WebApp?.ready();window.Telegram.WebApp?.expand();} const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     const userId = urlParams.get('userId') || (tgUser?.id ? String(tgUser.id) : 'demo_' + Math.floor(Math.random() * 1000));
     const name = urlParams.get('name') || tgUser?.first_name || 'Player';
-    const username = urlParams.get('username') || tgUser?.username || 'User';
+    const fullTgName = [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ');
+    const username = urlParams.get('username') || tgUser?.username || fullTgName || 'User';
+    const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || urlParams.get('tgWebAppStartParam') || urlParams.get('startapp') || urlParams.get('ref') || '';
     const inviteEl = document.getElementById('inviteLinkDisplay');
     if (inviteEl) inviteEl.innerText = `https://t.me/bingotop_bot?start=${userId}`;
 
@@ -517,7 +519,7 @@
       if (profileToggle) profileToggle.addEventListener('change', (e) => setSoundEnabled(e.target.checked));
     });
 
-    if(!String(userId).startsWith('demo_')) socket.emit('join', { userId, name, username });
+    if(!String(userId).startsWith('demo_')) socket.emit('join', { userId, name, username, startParam });
     socket.emit('getUserData', userId);
     socket.emit('getActiveBonus');
 
