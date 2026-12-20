@@ -897,29 +897,13 @@ function checkBingo() {
 }
 
 function isBingo(grid) {
-  for (let r = 0; r < 5; r++) {
-    let ok = true;
-    for (let c = 0; c < 5; c++) {
-      const cell = grid[r][c];
-      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { ok = false; break; }
-    }
-    if (ok) return true;
-  }
-  for (let c = 0; c < 5; c++) {
-    let ok = true;
-    for (let r = 0; r < 5; r++) {
-      const cell = grid[r][c];
-      if (!cell.free && !game.calledSet.has(`${cell.l}-${cell.n}`)) { ok = false; break; }
-    }
-    if (ok) return true;
-  }
-  let d1 = true, d2 = true;
-  for (let i = 0; i < 5; i++) {
-    const c1 = grid[i][i], c2 = grid[i][4 - i];
-    if (!c1.free && !game.calledSet.has(`${c1.l}-${c1.n}`)) d1 = false;
-    if (!c2.free && !game.calledSet.has(`${c2.l}-${c2.n}`)) d2 = false;
-  }
-  return d1 || d2;
+  const mk = (r, c) => grid[r][c].free || game.calledSet.has(`${grid[r][c].l}-${grid[r][c].n}`);
+  for (let r = 0; r < 5; r++) { if ([0,1,2,3,4].every(c => mk(r, c))) return true; }
+  for (let c = 0; c < 5; c++) { if ([0,1,2,3,4].every(r => mk(r, c))) return true; }
+  if ([0,1,2,3,4].every(i => mk(i, i))) return true;
+  if ([0,1,2,3,4].every(i => mk(i, 4 - i))) return true;
+  if (mk(0,0) && mk(0,4) && mk(4,0) && mk(4,4)) return true;
+  return false;
 }
 
 async function endGame(winners) {
