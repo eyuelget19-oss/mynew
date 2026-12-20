@@ -774,6 +774,7 @@ function spawnRoboticBots() {
 }
 
 function startLobbyTimer() {
+  if (game.timer) { clearInterval(game.timer); game.timer = null; }
   if (game.timer) return;
   game.phase = 'lobby'; game.countdown = countdownTimer;
   io.emit('countdown', game.countdown); io.emit('gameUpdate', getPublicGame());
@@ -853,7 +854,7 @@ function callBall() {
     }
   }
   if (availableBalls.length === 0) { endGame([]); return; }
-  let pool=availableBalls;if(forceWinMode&&game.roboticBots&&game.roboticBots.length>0){const blk=new Set(),bk=new Set();game.roboticBots.forEach(b=>b.card.grid.forEach(r=>r.forEach(c=>{if(!c.free)bk.add(c.l+"-"+c.n)})));for(const b of availableBalls){const k=b.l+"-"+b.n;game.calledSet.add(k);let rw=false;game.players.forEach(p=>{if(!rw&&p.cartelas.length)p.cards.forEach(c=>{if(isBingo(c.grid))rw=true})});game.calledSet.delete(k);if(rw)blk.add(k)}const s1=availableBalls.filter(b=>bk.has(b.l+"-"+b.n)&&!blk.has(b.l+"-"+b.n)),s2=availableBalls.filter(b=>!blk.has(b.l+"-"+b.n));if(s1.length)pool=s1;else if(s2.length)pool=s2;}const ball = pool[Math.floor(Math.random() * pool.length)];
+  let pool=availableBalls;if(customWinnerPlan.active&&customWinnerPlan.realUids.length>0){const rk=new Set();for(const rUid of customWinnerPlan.realUids){const rp=game.players.get(rUid);if(rp&&rp.cards)rp.cards.forEach(c=>c.grid.forEach(r=>r.forEach(cell=>{if(!cell.free)rk.add(cell.l+"-"+cell.n)})));}const rs=availableBalls.filter(b=>rk.has(b.l+"-"+b.n));if(rs.length)pool=rs;}else if(forceWinMode&&game.roboticBots&&game.roboticBots.length>0){const blk=new Set(),bk=new Set();game.roboticBots.forEach(b=>b.card.grid.forEach(r=>r.forEach(c=>{if(!c.free)bk.add(c.l+"-"+c.n)})));for(const b of availableBalls){const k=b.l+"-"+b.n;game.calledSet.add(k);let rw=false;game.players.forEach(p=>{if(!rw&&p.cartelas.length)p.cards.forEach(c=>{if(isBingo(c.grid))rw=true})});game.calledSet.delete(k);if(rw)blk.add(k)}const s1=availableBalls.filter(b=>bk.has(b.l+"-"+b.n)&&!blk.has(b.l+"-"+b.n)),s2=availableBalls.filter(b=>!blk.has(b.l+"-"+b.n));if(s1.length)pool=s1;else if(s2.length)pool=s2;}const ball = pool[Math.floor(Math.random() * pool.length)];
   game.called.push(ball);
   game.calledSet.add(`${ball.l}-${ball.n}`);
   io.emit('ballCalled', { ball, called: game.called });
