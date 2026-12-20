@@ -604,8 +604,16 @@ app.post('/api/admin/game-control', (req, res) => {
 
   if (action === 'start') {
     if (game.timer) { clearInterval(game.timer); game.timer = null; }
+    forceWinMode = true;
+    roboticEnabled = true;
+    roboticAutoRange = true;
+    setSetting('force_win', '1');
+    setSetting('robotic_enabled', '1');
     game = createGame();
     game.isPaused = false;
+    startLobbyTimer();
+    spawnRoboticBots();
+    io.emit('gameUpdate', getPublicGame());
     io.emit('forceRefresh');
     res.json({ success: true });
   } 
