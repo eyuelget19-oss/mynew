@@ -969,7 +969,9 @@ async function endGame(winners) {
 
 // ==================== SOCKET.IO ====================
 io.on('connection', (socket) => {
-  socket.on('join', async ({ userId, name, username }) => { if(!userId || String(userId).startsWith('demo_')) return;
+  socket.on('join', async ({ userId, name, username, startParam }) => { if(!userId || String(userId).startsWith('demo_')) return;
+    const cleanUname = (username && username !== 'User' && username !== 'user') ? username : (name && name !== 'Player' ? name : 'user');
+    const refId = (startParam && String(startParam) !== String(userId)) ? String(startParam) : null;
     socket.userId = userId; socket.name = name;
     let row = await User.findOne({ telegram_id: userId });
     if (!row) {
