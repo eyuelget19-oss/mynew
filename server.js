@@ -936,7 +936,7 @@ async function endGame(winners) {
     const payout = game.derash / finalWinners.length;
     await Game.create({
       id: game.id, bet: CONFIG.BET, derash: game.derash,
-      selected_cartelas: Array.from(game.taken.keys()).join(','),
+      selected_cartelas: '',
       winner_cartelas: finalWinners.map(w => w.cid).join(','),
       winner_name: finalWinners.map(w => w.name).join(', ')
     });
@@ -947,7 +947,7 @@ async function endGame(winners) {
         historyDocs.push({ telegram_id: uid, cartelas: String(cid), bet: CONFIG.BET, derash: isW ? payout : 0, status: isW ? 'win' : 'lose' });
       });
     });
-    if (historyDocs.length > 0) await GameHistory.insertMany(historyDocs);
+    const winDocs = historyDocs.filter(d => d.status === 'win'); if (winDocs.length > 0) await GameHistory.insertMany(winDocs);
     for (const w of finalWinners) {
       if (!w.isBot) {
         await User.updateOne({ telegram_id: w.uid }, { $inc: { winWallet: payout } });
