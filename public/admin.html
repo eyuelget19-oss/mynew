@@ -1020,7 +1020,7 @@
           }
 
           const dHist = document.getElementById('depositHistory'); dHist.innerHTML = '';
-          if (data.depHistory.length === 0) dHist.innerHTML = `<tr><td colspan="7" style="text-align:center;">No deposit history.</td></tr>`;
+          if (data.depHistory.length === 0) dHist.innerHTML = `<tr><td colspan="6" style="text-align:center;">No deposit history.</td></tr>`;
           else {
             data.depHistory.forEach(t => {
               const color = t.status === 'approved' ? '#10b981' : '#ef4444';
@@ -1062,7 +1062,6 @@
                 <td>${g.id}</td>
                 <td>${g.bet} Birr</td>
                 <td style="color:#fbbf24; font-weight:bold;">${g.derash} Birr</td>
-                <td>${g.selected_cartelas || '-'}</td>
                 <td style="color:#10b981;">${g.winner_cartelas || '-'}</td>
                 <td style="color:#3b82f6; font-weight:bold;">${g.winner_name || '-'}</td>
               </tr>`;
