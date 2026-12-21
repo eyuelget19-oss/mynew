@@ -934,11 +934,16 @@ async function endGame(winners) {
 
   if (finalWinners && finalWinners.length > 0) {
     const payout = game.derash / finalWinners.length;
+    const winnerNames = [];
+    for (const w of finalWinners) {
+      if (!w.isBot) { const uDoc = await User.findOne({ telegram_id: w.uid }).select('username').lean(); winnerNames.push((uDoc && uDoc.username) ? uDoc.username : w.name); }
+      else { winnerNames.push(w.name); }
+    }
     await Game.create({
       id: game.id, bet: CONFIG.BET, derash: game.derash,
       selected_cartelas: '',
       winner_cartelas: finalWinners.map(w => w.cid).join(','),
-      winner_name: finalWinners.map(w => w.name).join(', ')
+      winner_name: winnerNames.join(', ')
     });
     const historyDocs = [];
     game.players.forEach((p, uid) => {
