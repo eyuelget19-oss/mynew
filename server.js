@@ -752,8 +752,16 @@ function spawnRoboticBots() {
   const totalTime = Math.max(countdownTimer - 3, 5);
   const baseInterval = (totalTime * 1000) / (botCount + 1);
 
+  const shuf = (arr) => { const a = [...arr]; for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
+  const uniqueNames = [...new Set(roboticNames.map(n => n.trim()).filter(Boolean))];
+  if (!global._botHist2) global._botHist2 = [[], []];
+  const blocked = new Set([...global._botHist2[0], ...global._botHist2[1]]);
+  const fresh = shuf(uniqueNames.filter(n => !blocked.has(n)));
+  const rest = shuf(uniqueNames.filter(n => blocked.has(n)));
+  const nameBag = [...fresh, ...rest, ...shuf(uniqueNames)];
+  global._botHist2 = [global._botHist2[1], nameBag.slice(0, botCount)];
   for (let i = 0; i < botCount; i++) {
-    const botName = roboticNames[i % roboticNames.length] || `Ghost${i + 1}`;
+    const botName = nameBag[i] || `Ghost${i + 1}`;
     const botId = `BOT_${i + 1}`;
     const baseDelay = baseInterval * (i + 1);
     const jitter = (Math.random() - 0.5) * (baseInterval * 0.4);
