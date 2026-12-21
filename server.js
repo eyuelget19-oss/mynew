@@ -712,7 +712,7 @@ app.post('/api/admin/robotic-settings', async (req, res) => {
 });
 
 // ==================== GAME CONFIG ====================
-const CONFIG = { MAX_CARTELAS: 600, BET: 10, DERASH_MULT: 8, BALL_INTERVAL: 3000, RESET_DELAY: 3000 };
+const CONFIG = { MAX_CARTELAS: 600, BET: 10, DERASH_MULT: 8, BALL_INTERVAL: 3000, RESET_DELAY: 5000 };
 const COLUMNS = { B: { min: 1, max: 15 }, I: { min: 16, max: 30 }, N: { min: 31, max: 45 }, G: { min: 46, max: 60 }, O: { min: 61, max: 75 } };
 
 let game = createGame();
@@ -1104,9 +1104,16 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('pickCartela', async (id) => {
-    const userId = socket.userId;
-    if ((game.phase !== 'lobby' && game.phase !== 'stopped') || !game.players.has(userId)) return;
+  socket.on('pickCartela', async (payload) => {
+    const id = Number(payload && typeof payload === 'object' ? payload.id : payload);
+    const userId = String((payload && typeof payload === 'object' ? payload.userId : null) || socket.userId || '');
+    if (!id || !userId || userId.startsWith('demo_')) return;
+    socket.userId = userId;
+    if (game.phase !== 'lobby' && game.phase !== 'stopped') return socket.emit('error', '⚠️ ጨዋታው ተጀምሯል፣ የሚቀጥለውን ዙር ይጠብቁ!');
+    if (!game.players.has(userId)) {
+      const uInf = await User.findOne({ telegram_id: userId }).lean();
+      game.players.set(userId, { name: (uInf && uInf.username) || socket.name || 'Player', cartelas: [], cards: [] });
+    }
     const p = game.players.get(userId);
 
     if (game.taken.get(id) === userId) {
@@ -1115,54 +1122,34 @@ io.on('connection', (socket) => {
       p.cards = p.cards.filter(c => c.id !== id);
       const walletType = game.cartelaWallet.get(id) || 'play';
       const col = walletType === 'win' ? 'winWallet' : 'playWallet';
-      User.updateOne({ telegram_id: userId }, { $inc: { [col]: CONFIG.BET } }).catch(()=>{});
+      const refunded = await User.findOneAndUpdate({ telegram_id: userId }, { $inc: { [col]: CONFIG.BET } }, { new: true }).lean();
       game.cartelaWallet.delete(id);
       updateDerash();
       io.emit('gameUpdate', getPublicGame());
       socket.emit('myCartelasUpdate', p.cartelas);
       socket.emit('myCards', p.cards);
       io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
-      socket.emit('getUserData', userId);
+      if (refunded) socket.emit('userData', { winWallet: refunded.winWallet || 0, playWallet: refunded.playWallet || 0, phone: refunded.phone || 'Not set' });
       return;
     }
 
     if (game.taken.has(id)) return socket.emit('error', 'ይህ ካርቴላ ተይዟል!');
 
-    game.taken.set(id, userId);
-    p.cartelas.push(id);
-    p.cards.push({ id, grid: generateCard(), color: getRandomColor() });
-    game.cartelaWallet.set(id, 'play');
-    updateDerash();
-    io.emit('gameUpdate', getPublicGame());
-    socket.emit('myCartelasUpdate', p.cartelas);
-    socket.emit('myCards', p.cards);
-    io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
-
     try {
-      const row = await User.findOne({ telegram_id: userId });
-      if (row && row.is_active === 0) {
-        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
-        updateDerash(); io.emit('gameUpdate', getPublicGame());
-        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
-        return socket.emit('error', '⚠️ Your account is deactivated.');
-      }
-      const playWallet = row ? row.playWallet : 0;
-      const winWallet = row ? row.winWallet : 0;
-      const permit = row ? row.permit : 0;
+      const row = await User.findOne({ telegram_id: userId }).lean();
+      if (!row) return socket.emit('error', '⚠️ እባክዎ መጀመሪያ ቦቱን /start ይበሉ!');
+      if (row.is_active === 0) return socket.emit('error', '⚠️ Your account is deactivated.');
+      const playWallet = row.playWallet || 0;
+      const winWallet = row.winWallet || 0;
+      const permit = row.permit || 0;
       const isAdmin = (userId === ADMIN_ID);
 
       if ((playWallet + winWallet) < CONFIG.BET && !isAdmin && !permit) {
-        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
-        updateDerash(); io.emit('gameUpdate', getPublicGame());
-        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
         return socket.emit('error', '⚠️ Insufficient Fund Please 🙏 Deposit ያድርጉ!');
       }
 
-      const maxAllowed = (isAdmin || permit) ? 9999 : Math.floor((playWallet + winWallet) / 10);
-      if (p.cartelas.length > maxAllowed) {
-        game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
-        updateDerash(); io.emit('gameUpdate', getPublicGame());
-        socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
+      const maxAllowed = (isAdmin || permit) ? 9999 : (p.cartelas.length + Math.floor((playWallet + winWallet) / CONFIG.BET));
+      if (p.cartelas.length >= maxAllowed) {
         return socket.emit('error', `⚠️ ቢበዛ ${maxAllowed} ካርቴላ ብቻ መምረጥ ይችላሉ!`);
       }
 
@@ -1170,14 +1157,26 @@ io.on('connection', (socket) => {
       const deductFromWin = playWallet >= CONFIG.BET ? 0 : (CONFIG.BET - playWallet);
       const walletType = playWallet >= CONFIG.BET ? 'play' : 'win';
 
-      await User.updateOne({ telegram_id: userId }, { $inc: { playWallet: -deductFromPlay, winWallet: -deductFromWin } });
+      const updatedUser = await User.findOneAndUpdate(
+        { telegram_id: userId },
+        { $inc: { playWallet: -deductFromPlay, winWallet: -deductFromWin } },
+        { new: true }
+      ).lean();
+
+      game.taken.set(id, userId);
+      p.cartelas.push(id);
+      p.cards.push({ id, grid: generateCard(), color: getRandomColor() });
       game.cartelaWallet.set(id, walletType);
-      socket.emit('getUserData', userId);
-    } catch (err) {
-      game.taken.delete(id); p.cartelas = p.cartelas.filter(c => c !== id); p.cards = p.cards.filter(c => c.id !== id); game.cartelaWallet.delete(id);
-      updateDerash(); io.emit('gameUpdate', getPublicGame());
-      socket.emit('myCartelasUpdate', p.cartelas); socket.emit('myCards', p.cards);
-      socket.emit('error', '⚠️ Transaction failed.');
+      updateDerash();
+      io.emit('gameUpdate', getPublicGame());
+      socket.emit('myCartelasUpdate', p.cartelas);
+      socket.emit('myCards', p.cards);
+      io.emit('activePlayersUpdate', { activePlayers: game.taken.size });
+      if (updatedUser) {
+        socket.emit('userData', { winWallet: updatedUser.winWallet || 0, playWallet: updatedUser.playWallet || 0, phone: updatedUser.phone || 'Not set' });
+      }
+    } catch (e) {
+      console.error('pickCartela error:', e);
     }
   });
 });
