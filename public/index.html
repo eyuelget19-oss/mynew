@@ -825,88 +825,17 @@
       document.getElementById('prTotalEarning').innerText = `${u.totalEarning || 0}`;
     });
 
+        function saveTgCache(key, arr) { const trimmed = arr.slice(0, 30); const str = JSON.stringify(trimmed); try { localStorage.setItem(key, str); } catch(e) {} try { if (window.Telegram?.WebApp?.CloudStorage) window.Telegram.WebApp.CloudStorage.setItem(key, str); } catch(e) {} }
+    function loadTgCache(key, cb) { try { if (window.Telegram?.WebApp?.CloudStorage) { window.Telegram.WebApp.CloudStorage.getItem(key, (err, val) => { if (!err && val) { try { localStorage.setItem(key, val); return cb(JSON.parse(val)); } catch(e) {} } try { cb(JSON.parse(localStorage.getItem(key) || '[]')); } catch(e) { cb([]); } }); return; } } catch(e) {} try { cb(JSON.parse(localStorage.getItem(key) || '[]')); } catch(e) { cb([]); } }
+    function renderHistoryFromCache() { loadTgCache('tg_gh_' + userId, (gh) => { renderGameHistList(gh); }); loadTgCache('tg_tx_' + userId, (tx) => { renderTxHistList(tx); }); }
+    function renderGameHistList(history) { const list = document.getElementById('historyList'); if (!list) return; list.innerHTML = ''; if (!history.length) { list.innerHTML = '<p style="color:#9ca3af; text-align:center;">ታሪክ የለም።</p>'; return; } history.forEach(h => { const isWin = h.status === 'win'; list.innerHTML += `<div class="game-history-card"><div class="game-history-top"><div class="game-history-cartelas">Cartela: <b>${h.cartelas}</b></div><div class="game-history-date">${new Date(h.date).toLocaleString()}</div></div><div class="game-history-bottom"><div class="btn-status ${isWin ? 'btn-won' : 'btn-lose'}">${isWin ? 'WON' : 'LOSE'}</div></div></div>`; }); }
+    function renderTxHistList(transactions) { const wHistList = document.getElementById('walletHistoryList'); if (!wHistList) return; wHistList.innerHTML = ''; if (!transactions.length) { wHistList.innerHTML = '<p style="color:#9ca3af; text-align:center; padding: 20px;">ታሪክ የለም።</p>'; return; } transactions.forEach(t => { const isW = t.type === 'withdraw'; const stC = t.status === 'approved' ? 'status-approved' : (t.status === 'pending' ? 'status-pending' : 'status-rejected'); wHistList.innerHTML += `<div class="wallet-tx-card"><div class="wallet-tx-left"><div class="${isW ? 'wallet-tx-icon withdraw' : 'wallet-tx-icon'}">${isW ? '📤' : '📥'}</div><div><div class="wallet-tx-type">${t.type}</div><div class="wallet-tx-date">${new Date(t.created_at).toLocaleString()}</div></div></div><div class="wallet-tx-right"><div class="${isW ? 'wallet-tx-amount withdraw' : 'wallet-tx-amount'}">${isW ? '-' : ''}${t.amount}</div><div class="wallet-tx-status ${stC}">${t.status}</div></div></div>`; }); }
+    setTimeout(renderHistoryFromCache, 400);
     socket.on('historyData', (data) => {
-      const history = data.gameHistory || [];
-      const list = document.getElementById('historyList');
-      list.innerHTML = '';
-      if (history.length === 0) list.innerHTML = `<p style="color:#9ca3af; text-align:center;">ታሪክ የለም።</p>`;
-      else {
-        history.forEach(h => {
-          const isWin = h.status === 'win';
-          const statusClass = isWin ? 'btn-won' : 'btn-lose';
-          const statusText = isWin ? 'WON' : 'LOSE';
-          
-          list.innerHTML += `
-            <div class="game-history-card">
-              <div class="game-history-top">
-                <div class="game-history-cartelas">Cartela: <b>${h.cartelas}</b></div>
-                <div class="game-history-date">${new Date(h.date).toLocaleString()}</div>
-              </div>
-              <div class="game-history-bottom">
-                <div class="btn-status ${statusClass}">${statusText}</div>
-              </div>
-            </div>
-          `;
-        });
-      }
-
-      const transactions = data.walletHistory || [];
-      const wHistList = document.getElementById('walletHistoryList');
-      if (wHistList) {
-        wHistList.innerHTML = '';
-        if (transactions.length === 0) {
-          wHistList.innerHTML = `<p style="color:#9ca3af; text-align:center; padding: 20px;">ታሪክ የለም።</p>`;
-        } else {
-          transactions.forEach(t => {
-            const isWithdraw = t.type === 'withdraw';
-            const statusClass = t.status === 'approved' ? 'status-approved' : (t.status === 'pending' ? 'status-pending' : 'status-rejected');
-            const amountClass = isWithdraw ? 'wallet-tx-amount withdraw' : 'wallet-tx-amount';
-            const iconClass = isWithdraw ? 'wallet-tx-icon withdraw' : 'wallet-tx-icon';
-            
-            wHistList.innerHTML += `
-              <div class="wallet-tx-card">
-                <div class="wallet-tx-left">
-                  <div class="${iconClass}">${isWithdraw ? '📤' : '📥'}</div>
-                  <div>
-                    <div class="wallet-tx-type">${t.type}</div>
-                    <div class="wallet-tx-date">${new Date(t.created_at).toLocaleString()}</div>
-                  </div>
-                </div>
-                <div class="wallet-tx-right">
-                  <div class="${amountClass}">${isWithdraw ? '-' : ''}${t.amount}</div>
-                  <div class="wallet-tx-status ${statusClass}">${t.status}</div>
-                </div>
-              </div>
-            `;
-          });
-        }
-      }
+      if (data.gameHistory && data.gameHistory.length) { saveTgCache('tg_gh_' + userId, data.gameHistory); renderGameHistList(data.gameHistory); }
+      if (data.walletHistory && data.walletHistory.length) { saveTgCache('tg_tx_' + userId, data.walletHistory); renderTxHistList(data.walletHistory); }
     });
 
-    socket.on('gameUpdate', (g) => {
-      if(document.getElementById('topDerash'))document.getElementById('topDerash').innerText = `${(g.derash || 0).toFixed(2)} Birr`;
-      
-      if (g.phase === 'lobby') {
-        document.getElementById('topBar').classList.remove('hidden');
-        document.getElementById('lobby').classList.remove('hidden');
-        document.getElementById('playing').classList.add('hidden');
-        updateLobby(g, myCartelas);
-      } else if (g.phase === 'playing') enterPlaying(g);
-    });
-
-    socket.on('forceRefresh', () => {
-      if (isReloading) return;
-      isReloading = true;
-      window.location.reload();
-    });
-
-    socket.on('countdown', (n) => document.getElementById('topTimer').innerText = n);
-    socket.on('myCartelasUpdate', (c) => { myCartelas = c; updateLobby(null, c); });
-    socket.on('maxCartelaUpdate', ({ max }) => {
-      maxCartela = max;
-      updateLobby(null, myCartelas);
-    });
-    
     socket.on('error', (msg) => showToast(msg));
 
     socket.on('myCards', (cards) => { 
@@ -957,6 +886,13 @@
       const winners = data.winners || [];
       const winner = winners.find(w => w.uid === userId) || winners[0];
       const isMyWin = winners.some(w => w.uid === userId);
+      if (typeof mySelectedCartelas !== 'undefined' && mySelectedCartelas.length > 0) {
+        loadTgCache('tg_gh_' + userId, (gh) => {
+          gh.unshift({ cartelas: mySelectedCartelas.join(', '), date: new Date().toISOString(), status: isMyWin ? 'win' : 'lose' });
+          saveTgCache('tg_gh_' + userId, gh);
+          renderGameHistList(gh);
+        });
+      }
       if (isMyWin) { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); }
       else { confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 }, colors: ['#94a3b8', '#cbd5e1'] }); }
       const calledSet = new Set(gameCalledNumbers.map(b => `${b.l}-${b.n}`));
