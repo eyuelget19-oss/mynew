@@ -808,13 +808,7 @@
       if (g.phase === 'lobby' || g.phase === 'stopped') { updateLobby(g, myCartelas || []); }
       else if (g.phase === 'playing') { enterPlaying(g); }
     });
-    socket.on('forceRefresh', () => {
-      myCartelas = [];
-      const wm = document.getElementById('winnerModal'); if (wm) wm.style.display = 'none';
-      const lb = document.getElementById('lobby'); if (lb) lb.style.display = 'block';
-      const pl = document.getElementById('playing'); if (pl) pl.style.display = 'none';
-      if (!String(userId).startsWith('demo_')) socket.emit('join', { userId, name, username });
-    });
+    socket.on('forceRefresh', () => { window.location.reload(); });
 
     socket.on('init', (data) => {
       updateLobby(data.game, data.myCartelas);
@@ -939,7 +933,7 @@
       }
       matrixHtml += `</div></div><p style="font-size:10px;color:#94a3b8;">Check your wallet balance.</p><p id="winReturnTimer" style="font-size:11px;color:#fbbf24;margin-top:6px;font-weight:bold;">Returning in 5s...</p>`;
       document.getElementById('modalContent').innerHTML = matrixHtml;
-      document.getElementById('winnerModal').style.display = 'flex'; let rem5 = 5; if (window._win5Timer) clearInterval(window._win5Timer); window._win5Timer = setInterval(() => { rem5--; const rt = document.getElementById('winReturnTimer'); if (rt) rt.innerText = `Returning in ${Math.max(0, rem5)}s...`; if (rem5 <= 0) { clearInterval(window._win5Timer); const wm = document.getElementById('winnerModal'); if (wm) wm.style.display = 'none'; } }, 1000);
+      document.getElementById('winnerModal').style.display = 'flex'; let rem5 = 5; if (window._win5Timer) clearInterval(window._win5Timer); window._win5Timer = setInterval(() => { rem5--; const rt = document.getElementById('winReturnTimer'); if (rt) rt.innerText = `Returning in ${Math.max(0, rem5)}s...`; if (rem5 <= 0) { clearInterval(window._win5Timer); window.location.reload(); } }, 1000);
       
       if (isMyWin) socket.emit('getUserData', userId);
     });
