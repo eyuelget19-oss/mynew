@@ -369,7 +369,7 @@
         </div>
         <div class="table-container">
           <table>
-            <thead><tr><th>Date</th><th>Game ID</th><th>Bet</th><th>Derash</th><th>Selected</th><th>Winner Cartela</th><th>Winner Name</th></tr></thead>
+            <thead><tr><th>Date & Time</th><th>Game ID</th><th>Bet</th><th>Derash</th><th>Winner Cartela</th><th>Winner Name</th></tr></thead>
             <tbody id="gamesTable"></tbody>
           </table>
         </div>
@@ -989,7 +989,7 @@
           }
 
           const pWit = document.getElementById('pendingWithdraws'); pWit.innerHTML = '';
-          if (data.pendingWithdraws.length === 0) pWit.innerHTML = `<tr><td colspan="7" style="text-align:center;">No pending withdrawals.</td></tr>`;
+          if (data.pendingWithdraws.length === 0) pWit.innerHTML = `<tr><td colspan="6" style="text-align:center;">No pending withdrawals.</td></tr>`;
           else {
             data.pendingWithdraws.forEach(t => {
               pWit.innerHTML += `<tr><td><span class="p-username-link" onclick="showUserDetails('${t.telegram_id}')">@${t.user_name||t.telegram_id}</span></td><td>${new Date(t.created_at).toLocaleString()}</td><td>${t.telegram_id}</td><td style="color:#ef4444;font-weight:bold;">${t.amount} Birr</td><td>${t.phone||'N/A'} ${t.phone?`<button class="copy-btn" onclick="copyToClipboard('${t.phone}')">Copy</button>`:''}</td><td><button class="btn btn-approve" onclick="processTx('${t._id}','${t.telegram_id}','withdraw',${t.amount},'approve')">Approve</button><button class="btn btn-reject" onclick="processTx('${t._id}','${t.telegram_id}','withdraw',${t.amount},'reject')">Reject</button></td></tr>`;
