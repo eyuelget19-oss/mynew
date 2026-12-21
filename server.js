@@ -122,6 +122,7 @@ let roboticEnabled = false;
 let roboticCount = 10, roboticAutoRange = false, roboticRangeMin = 5, roboticRangeMax = 30;
 let roboticWinRate = 100;
 let roboticNames = [];
+let botRoundNameHistory = [[], []];
 
 (async () => {
   const max = await getSetting('max_cartela');
