@@ -944,27 +944,15 @@ async function endGame(winners) {
     const payout = game.derash / finalWinners.length;
     const winnerNames = [];
     for (const w of finalWinners) {
-      if (!w.isBot) { const uDoc = await User.findOne({ telegram_id: w.uid }).select('username').lean(); winnerNames.push((uDoc && uDoc.username) ? uDoc.username : w.name); }
-      else { winnerNames.push(w.name); }
-    }
-    await Game.create({
-      id: game.id, bet: CONFIG.BET, derash: game.derash,
-      selected_cartelas: '',
-      winner_cartelas: finalWinners.map(w => w.cid).join(','),
-      winner_name: winnerNames.join(', ')
-    });
-    const historyDocs = [];
-    game.players.forEach((p, uid) => {
-      p.cartelas.forEach(cid => {
-        const isW = finalWinners.some(w => w.uid === uid);
-        historyDocs.push({ telegram_id: uid, cartelas: String(cid), bet: CONFIG.BET, derash: isW ? payout : 0, status: isW ? 'win' : 'lose' });
-      });
-    });
-    const winDocs = historyDocs.filter(d => d.status === 'win'); if (winDocs.length > 0) await GameHistory.insertMany(winDocs);
-    for (const w of finalWinners) {
       if (!w.isBot) {
-        await User.updateOne({ telegram_id: w.uid }, { $inc: { winWallet: payout } });
-        sendTelegramMessage(w.uid, `🎉 BINGO! 🎉\n\nእንኳን ደስ አለዎት! በ Cartela #${w.cid} አሸንፈዋል!\n💰 ያሸነፉት ገንዘብ: ${payout.toFixed(2)} Birr\n\nወደ Win Walletዎ ተጨምሯል።`);
+        const hasDeposited = await Transaction.exists({ telegram_id: w.uid, type: 'deposit', status: 'approved' });
+        if (hasDeposited) {
+          await User.updateOne({ telegram_id: w.uid }, { $inc: { winWallet: payout } });
+          sendTelegramMessage(w.uid, `BINGO! በ Cartela #${w.cid} አሸንፈዋል! ያሸነፉት ገንዘብ: ${payout.toFixed(2)} Birr ወደ Win Walletዎ ተጨምሯል።`);
+        } else {
+          await User.updateOne({ telegram_id: w.uid }, { $inc: { playWallet: payout } });
+          sendTelegramMessage(w.uid, `BINGO! በ Cartela #${w.cid} አሸንፈዋል! ያሸነፉት ገንዘብ: ${payout.toFixed(2)} Birr ወደ Play Walletዎ ተጨምሯል። (ቢያንስ 1 ጊዜ Deposit ሲያደርጉ የሚያሸንፉት ገንዘብ ወደ Win Wallet ይገባል!)`);
+        }
       }
     }
     io.emit('gameEnded', { winners: finalWinners, payout, forceWin: forceWinMode });
