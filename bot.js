@@ -115,9 +115,10 @@ async function isChannelMember(uid) {
     return ['member', 'administrator', 'creator', 'restricted'].includes(m.status);
   } catch (e) { console.error('getChatMember err:', e.message); return false; }
 }
+bot.setChatMenuButton({ menu_button: { type: 'commands' } }).catch(()=>{});
 async function setMenuLocked(chatId, unlocked) {
   try {
-    if (unlocked) { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'web_app', text: '🎮 Play', web_app: { url: WEBAPP_URL } } }); }
+    if (unlocked) { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'web_app', text: 'Play Lucky bingo', web_app: { url: WEBAPP_URL } } }); }
     else { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'commands' } }); }
   } catch(e) {}
 }
