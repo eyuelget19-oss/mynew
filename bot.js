@@ -115,7 +115,14 @@ async function isChannelMember(uid) {
     return ['member', 'administrator', 'creator', 'restricted'].includes(m.status);
   } catch (e) { console.error('getChatMember err:', e.message); return false; }
 }
+async function setMenuLocked(chatId, unlocked) {
+  try {
+    if (unlocked) { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'web_app', text: '🎮 Play', web_app: { url: WEBAPP_URL } } }); }
+    else { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'commands' } }); }
+  } catch(e) {}
+}
 async function sendForceJoinMsg(chatId, refId) {
+  await setMenuLocked(chatId, false);
   try { await bot.sendMessage(chatId, '🔒 ቻናሉን ሳይቀላቀሉ የቦቱ አማራጮች ዝግ ናቸው።', { reply_markup: { remove_keyboard: true } }); } catch(e) {}
   return bot.sendMessage(chatId, 'ቦቱን ለመጠቀም እባክዎ መጀመሪያ የእኛን ኦፊሴላዊ ቻናል ይቀላቀሉ!\n\nከተቀላቀሉ በኋላ ከታች ያለውን ✅ ተቀላቅያለሁ የሚለውን ቁልፍ ይጫኑ።', {
     reply_markup: {
@@ -131,7 +138,9 @@ bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
   const chatId = msg.chat.id; 
   const userId = msg.from.id.toString();
   const referrerId = match[1];
-  if (!(await isChannelMember(userId))) { return sendForceJoinMsg(chatId, referrerId); } 
+  if (!(await isChannelMember(userId))) { return sendForceJoinMsg(chatId, referrerId); }
+  const _chkU = await User.findOne({ telegram_id: userId }).select('phone').lean();
+  await setMenuLocked(chatId, !!(_chkU && _chkU.phone)); 
 
   try {
     const user = await User.findOne({ telegram_id: userId });
@@ -198,6 +207,7 @@ bot.on('contact', async (msg) => {
     }
 
     await User.updateOne({ telegram_id: userId }, { $set: { phone, username } }, { upsert: true });
+    await setMenuLocked(chatId, true);
     
     bot.sendMessage(chatId, `✅ ስልክ ቁጥርዎ በተከናወነ ሁኔታ ተመዝግቧል!`, {
       reply_markup: { remove_keyboard: true }
