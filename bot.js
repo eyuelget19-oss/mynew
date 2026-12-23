@@ -115,7 +115,8 @@ async function isChannelMember(uid) {
     return ['member', 'administrator', 'creator', 'restricted'].includes(m.status);
   } catch (e) { console.error('getChatMember err:', e.message); return false; }
 }
-function sendForceJoinMsg(chatId, refId) {
+async function sendForceJoinMsg(chatId, refId) {
+  try { const rm = await bot.sendMessage(chatId, '⏳...', { reply_markup: { remove_keyboard: true } }); await bot.deleteMessage(chatId, rm.message_id); } catch(e) {}
   return bot.sendMessage(chatId, 'ቦቱን ለመጠቀም እባክዎ መጀመሪያ የእኛን ኦፊሴላዊ ቻናል ይቀላቀሉ!\n\nከተቀላቀሉ በኋላ ከታች ያለውን ✅ ተቀላቅያለሁ የሚለውን ቁልፍ ይጫኑ።', {
     reply_markup: {
       inline_keyboard: [
