@@ -107,10 +107,30 @@ async function getInviteSettings() {
 
 // ==================== BOT COMMANDS & HANDLERS ====================
 
+const FORCE_CHANNEL = '@Lucky_official_top';
+const FORCE_CHANNEL_URL = 'https://t.me/Lucky_official_top';
+async function isChannelMember(uid) {
+  try {
+    const m = await bot.getChatMember(FORCE_CHANNEL, uid);
+    return ['member', 'administrator', 'creator', 'restricted'].includes(m.status);
+  } catch (e) { console.error('getChatMember err:', e.message); return false; }
+}
+function sendForceJoinMsg(chatId, refId) {
+  return bot.sendMessage(chatId, 'ቦቱን ለመጠቀም እባክዎ መጀመሪያ የእኛን ኦፊሴላዊ ቻናል ይቀላቀሉ!\n\nከተቀላቀሉ በኋላ ከታች ያለውን ✅ ተቀላቅያለሁ የሚለውን ቁልፍ ይጫኑ።', {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: 'Join Channel (@Lucky_official_top)', url: FORCE_CHANNEL_URL }],
+        [{ text: '✅ ተቀላቅያለሁ (Verify)', callback_data: 'verify_sub_' + (refId || '') }]
+      ]
+    }
+  });
+}
+
 bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
   const chatId = msg.chat.id; 
   const userId = msg.from.id.toString();
-  const referrerId = match[1]; 
+  const referrerId = match[1];
+  if (!(await isChannelMember(userId))) { return sendForceJoinMsg(chatId, referrerId); } 
 
   try {
     const user = await User.findOne({ telegram_id: userId });
@@ -350,6 +370,17 @@ bot.on('message', async (msg) => {
 // Callback Query Handler
 bot.on('callback_query', async (query) => {
   try {
+    if (query.data && query.data.startsWith('verify_sub_')) {
+      const uid = query.from.id.toString();
+      const refId = query.data.slice('verify_sub_'.length) || '';
+      if (!(await isChannelMember(uid))) {
+        return bot.answerCallbackQuery(query.id, { text: 'ገና ቻናሉን አልተቀላቀሉም! እባክዎ መጀመሪያ Join Channel ይጫኑ።', show_alert: true });
+      }
+      await bot.answerCallbackQuery(query.id, { text: '✅ እናመሰግናለን! አሁን /start ይጫኑ ወይም ወደ ቦቱ ይግቡ።' });
+      try { await bot.deleteMessage(query.message.chat.id, query.message.message_id); } catch (e) {}
+      bot.processUpdate({ update_id: Date.now(), message: { message_id: Date.now(), date: Math.floor(Date.now()/1000), chat: query.message.chat, from: query.from, text: refId ? '/start ' + refId : '/start', entities: [{ offset: 0, length: 6, type: 'bot_command' }] } });
+      return;
+    }
     if (query.data === 'lang_am') bot.answerCallbackQuery(query.id, { text: 'አማርኛ ተመርጧል!' });
     if (query.data === 'lang_en') bot.answerCallbackQuery(query.id, { text: 'English selected!' });
     
