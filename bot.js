@@ -115,12 +115,13 @@ async function isChannelMember(uid) {
     return ['member', 'administrator', 'creator', 'restricted'].includes(m.status);
   } catch (e) { console.error('getChatMember err:', e.message); return false; }
 }
-bot.setChatMenuButton({ menu_button: { type: 'commands' } }).catch(()=>{});
+const _axMenu = require('axios');
+function callSetMenu(payload) { return _axMenu.post('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/setChatMenuButton', payload).catch(e => console.error('MenuBtn err:', e.response?.data || e.message)); }
+callSetMenu({ menu_button: { type: 'commands' } });
 async function setMenuLocked(chatId, unlocked) {
-  try {
-    if (unlocked) { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'web_app', text: 'Play Lucky bingo', web_app: { url: WEBAPP_URL } } }); }
-    else { await bot.setChatMenuButton({ chat_id: chatId, menu_button: { type: 'commands' } }); }
-  } catch(e) {}
+  const appUrl = (typeof WEBAPP_URL !== 'undefined' && WEBAPP_URL) ? WEBAPP_URL : 'https://mynew-akz.pages.dev/';
+  if (unlocked) { await callSetMenu({ chat_id: Number(chatId), menu_button: { type: 'web_app', text: 'Play Lucky bingo', web_app: { url: appUrl } } }); }
+  else { await callSetMenu({ chat_id: Number(chatId), menu_button: { type: 'commands' } }); }
 }
 async function sendForceJoinMsg(chatId, refId) {
   await setMenuLocked(chatId, false);
