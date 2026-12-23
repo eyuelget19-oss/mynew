@@ -282,6 +282,7 @@
 <div style="background:#1e293b;border:1px solid #22c55e;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL DEPOSITS</div><div id="totalDeposit" style="font-size:14px;font-weight:bold;color:#22c55e;margin-top:3px;">0 Birr</div></div>
 <div style="background:#1e293b;border:1px solid #ef4444;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">TOTAL WITHDRAW</div><div id="totalWithdraw" style="font-size:14px;font-weight:bold;color:#ef4444;margin-top:3px;">0 Birr</div></div>
 <div style="background:#1e293b;border:1px solid #8b5cf6;border-radius:6px;padding:8px;text-align:center;"><div style="font-size:9px;color:#9ca3af;font-weight:bold;">NET PROFITS</div><div id="netTotal" style="font-size:14px;font-weight:bold;color:#a78bfa;margin-top:3px;">0 Birr</div></div>
+<div onclick="showTab('usersTab')" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid #22c55e;border-radius:8px;padding:12px;text-align:center;cursor:pointer;margin-top:6px;box-shadow:0 0 12px rgba(34,197,94,0.2);"><div style="font-size:11px;color:#86efac;font-weight:bold;letter-spacing:0.5px;">👥 DAILY JOINED USER (24H)</div><div id="dailyJoinedUsers" style="font-size:20px;font-weight:900;color:#22c55e;margin-top:4px;">0</div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">ባለፉት 24 ሰዓት ውስጥ Join ያደረጉ ተጠቃሚዎች</div></div>
 </div>
   <div class="section-title">📡 Live Activity Feed</div>
         <div id="activityFeed"></div>
@@ -944,6 +945,9 @@
           data.users.forEach(u => { totalPlay += u.playWallet || 0; totalWin += u.winWallet || 0; });
 
           if(document.getElementById('totalBotUsers')) document.getElementById('totalBotUsers').innerText = data.totalBotUsers;
+          const cut24h = Date.now() - 86400000;
+          const joined24h = (data.users || []).filter(u => { const ts = u.created_at ? new Date(u.created_at).getTime() : (u._id && String(u._id).length >= 8 ? parseInt(String(u._id).substring(0,8),16)*1000 : 0); return ts >= cut24h; }).length;
+          if(document.getElementById('dailyJoinedUsers')) document.getElementById('dailyJoinedUsers').innerText = joined24h;
           if(document.getElementById('activePlayers')) document.getElementById('activePlayers').innerText = data.activePlayers;
           if(document.getElementById('navPlayerCount')) document.getElementById('navPlayerCount').innerText = data.activePlayers;
           if(document.getElementById('totalPlayWallet')) document.getElementById('totalPlayWallet').innerText = `${totalPlay.toFixed(2)} Birr`; if(document.getElementById('totalWinWallet')) document.getElementById('totalWinWallet').innerText = `${totalWin.toFixed(2)} Birr`;
