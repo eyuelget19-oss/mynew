@@ -1031,6 +1031,7 @@
 
     function updateLobby(game, cartelas) {
       if (game) {
+        if (game.maxCartelas) maxCartela = Number(game.maxCartelas);
         document.getElementById('pPlayers').innerText = game.players;
         document.getElementById('pDerash').innerText = game.derash;
         
